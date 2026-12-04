@@ -1,3 +1,4 @@
+import BlockPlanIcon from '@expo/material-symbols/calendar_clock.xml';
 import { render, within } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 import ScheduleStackLayout from '@/app/(tabs)/schedule/_layout';
@@ -122,8 +123,10 @@ describe('ScheduleStackLayout block plan entry point', () => {
     try {
       const { getByLabelText } = await render(<ScheduleStackLayout />);
 
-      expect(getByLabelText('Blockplan öffnen').props.children).not.toBe(
-        'calendar.badge.clock'
+      // Jest resolves the image to its asset registry id.
+      expect(BlockPlanIcon).toEqual(expect.any(Number));
+      expect(getByLabelText('Blockplan öffnen').props.children).toBe(
+        BlockPlanIcon
       );
     } finally {
       platform.restore();
@@ -228,8 +231,8 @@ describe('ScheduleStackLayout block plan entry point', () => {
   });
 
   it('spends no request on the block plan while the feature is disabled', async () => {
-    // The plan API is not live yet, so a disabled flag has to cost nothing —
-    // passing no course keeps the query disabled instead of merely hiding it.
+    // A disabled flag has to cost nothing: passing no course keeps the query
+    // disabled instead of merely hiding the icon.
     mockBlockPlanEnabled = false;
     mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
 

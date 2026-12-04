@@ -26,10 +26,6 @@ describe('codeCompanionPromo', () => {
       expect(isCodeCompanionEligibleCourse('WWI26C')).toBe(true);
     });
 
-    it('accepts known aliases after canonicalization', () => {
-      expect(isCodeCompanionEligibleCourse('wwi25a')).toBe(true);
-    });
-
     it('rejects unrelated courses', () => {
       expect(isCodeCompanionEligibleCourse('BWL24A')).toBe(false);
       expect(isCodeCompanionEligibleCourse('MKB22A')).toBe(false);

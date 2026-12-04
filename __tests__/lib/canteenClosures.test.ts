@@ -121,48 +121,89 @@ describe('describeClosure', () => {
   });
 });
 
-const describeConfigured =
-  CANTEEN_CLOSURES.length > 0 ? describe : describe.skip;
+// The lookups read the configured list. Swapping in fixtures keeps these tests
+// running, and meaningful, whatever closures are currently configured.
+function withClosures(closures: CanteenClosure[]) {
+  let configured: CanteenClosure[] = [];
 
-describeConfigured('getCanteenClosure', () => {
-  const configured = CANTEEN_CLOSURES[0];
+  beforeEach(() => {
+    configured = CANTEEN_CLOSURES.splice(
+      0,
+      CANTEEN_CLOSURES.length,
+      ...closures
+    );
+  });
+
+  afterEach(() => {
+    CANTEEN_CLOSURES.splice(0, CANTEEN_CLOSURES.length, ...configured);
+  });
+}
+
+describe('getCanteenClosure', () => {
+  withClosures([summerBreak, winterBreak]);
 
   it('reports a closure on the first day of a range', () => {
-    expect(getCanteenClosure(parseISO(configured.from))).not.toBeNull();
+    expect(getCanteenClosure(parseISO(summerBreak.from))).not.toBeNull();
   });
 
   it('reports a closure on the last day of a range', () => {
-    expect(getCanteenClosure(parseISO(configured.through))).not.toBeNull();
+    expect(getCanteenClosure(parseISO(summerBreak.through))).not.toBeNull();
   });
 
   it('reports no closure the day before a range', () => {
-    expect(getCanteenClosure(subDays(parseISO(configured.from), 1))).toBeNull();
+    expect(
+      getCanteenClosure(subDays(parseISO(summerBreak.from), 1))
+    ).toBeNull();
   });
 
   it('reports no closure the day after a range', () => {
     expect(
-      getCanteenClosure(addDays(parseISO(configured.through), 1))
+      getCanteenClosure(addDays(parseISO(summerBreak.through), 1))
     ).toBeNull();
   });
 
   it('reports the closure the day falls into', () => {
-    expect(getCanteenClosure(parseISO(configured.from))?.title).toBe(
-      configured.title
+    expect(getCanteenClosure(parseISO(summerBreak.from))?.title).toBe(
+      'Betriebsferien'
+    );
+    expect(getCanteenClosure(parseISO(winterBreak.from))?.title).toBe(
+      'Weihnachtspause'
     );
   });
 });
 
-describeConfigured('getCanteenClosureForDates', () => {
-  const configured = CANTEEN_CLOSURES[0];
-  const from = parseISO(configured.from);
-  const through = parseISO(configured.through);
+describe('getCanteenClosureForDates', () => {
+  // Starts the day after summerBreak ends, so a window can span both.
+  const followUp: CanteenClosure = {
+    from: '2026-09-14',
+    through: '2026-09-20',
+    title: 'Umbau',
+    scope: 'building',
+  };
+  withClosures([summerBreak, followUp]);
+
+  const from = parseISO(summerBreak.from);
+  const through = parseISO(summerBreak.through);
 
   it('reports a closure when every day falls into the same one', () => {
-    expect(getCanteenClosureForDates([from, through])).not.toBeNull();
+    expect(getCanteenClosureForDates([from, through])?.title).toBe(
+      'Betriebsferien'
+    );
   });
 
   it('reports no closure when a single day is already open again', () => {
-    expect(getCanteenClosureForDates([from, addDays(through, 1)])).toBeNull();
+    expect(
+      getCanteenClosureForDates([
+        parseISO(followUp.through),
+        addDays(parseISO(followUp.through), 1),
+      ])
+    ).toBeNull();
+  });
+
+  it('reports no closure when the days fall into two different closures', () => {
+    expect(
+      getCanteenClosureForDates([through, parseISO(followUp.from)])
+    ).toBeNull();
   });
 
   it('reports no closure when every day is outside the ranges', () => {
@@ -177,9 +218,10 @@ describeConfigured('getCanteenClosureForDates', () => {
 });
 
 describe('without any configured closure', () => {
+  withClosures([]);
+
   it('never reports a closure', () => {
-    if (CANTEEN_CLOSURES.length > 0) return;
-    const day = new Date(2026, 7, 4);
+    const day = parseISO(summerBreak.from);
     expect(getCanteenClosure(day)).toBeNull();
     expect(getCanteenClosureForDates([day])).toBeNull();
   });

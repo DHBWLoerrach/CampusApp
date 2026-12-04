@@ -3,27 +3,8 @@ import {
   formatPhaseDuration,
   formatPhaseRange,
   formatRemaining,
-  getPhaseDisplay,
 } from '@/components/schedule/blockPlanPhaseDisplay';
-import {
-  getBlockPlanErrorMessage,
-  BLOCK_PLAN_OFFLINE_MESSAGE,
-} from '@/components/schedule/blockPlanErrorMessage';
-import { BlockPlanError, BlockPlanErrorCode } from '@/lib/blockPlanError';
 import { ymd } from '@/lib/berlinDate';
-
-describe('getPhaseDisplay', () => {
-  it('labels both phase types', () => {
-    expect(getPhaseDisplay('THEORY')).toEqual({
-      label: 'Theoriephase',
-      icon: 'graduationcap',
-    });
-    expect(getPhaseDisplay('PRACTICE')).toEqual({
-      label: 'Praxisphase',
-      icon: 'briefcase',
-    });
-  });
-});
 
 describe('formatDay', () => {
   it('formats a day in German', () => {
@@ -90,72 +71,5 @@ describe('formatRemaining', () => {
     expect(formatRemaining(13)).toBe('noch 13 Tage');
     expect(formatRemaining(14)).toBe('noch 2 Wochen');
     expect(formatRemaining(80)).toBe('noch 11 Wochen');
-  });
-});
-
-describe('getBlockPlanErrorMessage', () => {
-  it('explains each error code', () => {
-    expect(
-      getBlockPlanErrorMessage(new BlockPlanError(BlockPlanErrorCode.NotFound))
-    ).toBe('Für diesen Kurs ist kein Blockplan hinterlegt.');
-    expect(
-      getBlockPlanErrorMessage(new BlockPlanError(BlockPlanErrorCode.Network))
-    ).toContain('nicht erreichbar');
-    expect(
-      getBlockPlanErrorMessage(new BlockPlanError(BlockPlanErrorCode.Parse))
-    ).toContain('ungültiges Format');
-    expect(
-      getBlockPlanErrorMessage(
-        new BlockPlanError(BlockPlanErrorCode.InvalidCourse)
-      )
-    ).toBe('Es wurde kein Kurs ausgewählt.');
-  });
-
-  it('includes the status code of an HTTP error', () => {
-    expect(
-      getBlockPlanErrorMessage(
-        new BlockPlanError(BlockPlanErrorCode.Http, { status: 503 })
-      )
-    ).toBe('Der Blockplan-Dienst hat mit HTTP 503 geantwortet.');
-  });
-
-  it('stays readable when an HTTP error carries no status', () => {
-    expect(
-      getBlockPlanErrorMessage(new BlockPlanError(BlockPlanErrorCode.Http))
-    ).toBe('Der Blockplan-Dienst hat mit HTTP Fehler geantwortet.');
-  });
-
-  it('falls back for errors from outside the block plan code', () => {
-    const fallback =
-      'Der Blockplan konnte nicht geladen werden. Bitte versuche es erneut.';
-
-    expect(getBlockPlanErrorMessage(new Error('boom'))).toBe(fallback);
-    expect(getBlockPlanErrorMessage(undefined)).toBe(fallback);
-  });
-});
-
-describe('BlockPlanError', () => {
-  it('carries a technical message distinct from the user-facing one', () => {
-    const error = new BlockPlanError(BlockPlanErrorCode.Http, { status: 503 });
-
-    expect(error.name).toBe('BlockPlanError');
-    expect(error.message).toBe(
-      'The block plan service returned an error (HTTP 503)'
-    );
-    expect(error.status).toBe(503);
-  });
-
-  it('keeps the original failure as its cause', () => {
-    const cause = new TypeError('Network request failed');
-
-    expect(
-      new BlockPlanError(BlockPlanErrorCode.Network, { cause }).cause
-    ).toBe(cause);
-  });
-});
-
-describe('offline copy', () => {
-  it('is worded for a blocked first load', () => {
-    expect(BLOCK_PLAN_OFFLINE_MESSAGE).toContain('ohne Internetverbindung');
   });
 });

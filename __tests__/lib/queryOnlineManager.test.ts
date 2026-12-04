@@ -33,13 +33,12 @@ describe('configureQueryOnlineManager', () => {
     expect(mockAddEventListener).toHaveBeenCalledTimes(1);
 
     const netInfoListener = mockAddEventListener.mock.calls[0][0];
+    // The state mapping itself is covered by onlineStatus.test.ts; both
+    // directions are needed so a listener stuck on one value fails.
     netInfoListener({ isInternetReachable: false, isConnected: true });
-    netInfoListener({ isInternetReachable: null, isConnected: false });
-    netInfoListener({ isInternetReachable: null, isConnected: null });
+    netInfoListener({ isInternetReachable: true, isConnected: true });
 
-    expect(setOnline).toHaveBeenNthCalledWith(1, false);
-    expect(setOnline).toHaveBeenNthCalledWith(2, false);
-    expect(setOnline).toHaveBeenNthCalledWith(3, true);
+    expect(setOnline.mock.calls).toEqual([[false], [true]]);
   });
 
   it('configures the React Query online manager only once', () => {

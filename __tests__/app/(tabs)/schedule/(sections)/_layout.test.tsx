@@ -123,34 +123,34 @@ jest.mock('@/components/ui/TopTabLabel', () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+let consoleWarnSpy: jest.SpiedFunction<typeof console.warn>;
+
+beforeEach(() => {
+  consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  mockStorageGetItem.mockReset();
+  mockStorageSetItem.mockReset();
+  mockStorageSetItem.mockResolvedValue(undefined);
+  mockUseCourseContext.mockReset();
+  mockGetDismissed.mockReset();
+  mockDismissPromo.mockReset();
+  mockRouterNavigate.mockReset();
+  mockFirstFocusedSubTab = 'index';
+
+  mockStorageGetItem.mockResolvedValue('index');
+  mockUseCourseContext.mockReturnValue({
+    selectedCourse: 'TIF24A',
+    setSelectedCourse: jest.fn(),
+    isLoading: false,
+  });
+  mockGetDismissed.mockResolvedValue(false);
+  mockDismissPromo.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  consoleWarnSpy.mockRestore();
+});
+
 describe('ScheduleLayout Code Companion promo', () => {
-  let consoleWarnSpy: jest.SpiedFunction<typeof console.warn>;
-
-  beforeEach(() => {
-    consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    mockStorageGetItem.mockReset();
-    mockStorageSetItem.mockReset();
-    mockStorageSetItem.mockResolvedValue(undefined);
-    mockUseCourseContext.mockReset();
-    mockGetDismissed.mockReset();
-    mockDismissPromo.mockReset();
-    mockRouterNavigate.mockReset();
-    mockFirstFocusedSubTab = 'index';
-
-    mockStorageGetItem.mockResolvedValue('index');
-    mockUseCourseContext.mockReturnValue({
-      selectedCourse: 'TIF24A',
-      setSelectedCourse: jest.fn(),
-      isLoading: false,
-    });
-    mockGetDismissed.mockResolvedValue(false);
-    mockDismissPromo.mockResolvedValue(undefined);
-  });
-
-  afterEach(() => {
-    consoleWarnSpy.mockRestore();
-  });
-
   it('shows the banner for an eligible course without auto-opening the sheet', async () => {
     const { getByText, queryByText } = await render(<ScheduleLayout />);
 
@@ -227,7 +227,9 @@ describe('ScheduleLayout Code Companion promo', () => {
       expect(getByLabelText('DHBW Code Companion öffnen')).toBeTruthy();
     });
   });
+});
 
+describe('ScheduleLayout sub-tab restore', () => {
   it('restores the last sub-tab after a course is selected', async () => {
     const setSelectedCourse = jest.fn();
     mockStorageGetItem.mockResolvedValue('week');

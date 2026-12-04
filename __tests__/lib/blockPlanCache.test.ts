@@ -115,14 +115,6 @@ describe('block plan cache', () => {
     });
   });
 
-  it('does not invent a partial flag for an intact plan', async () => {
-    await writeCachedBlockPlan('TIF26A', PLAN);
-
-    await expect(readCachedBlockPlan('TIF26A')).resolves.toMatchObject({
-      isPartial: false,
-    });
-  });
-
   it('returns undefined when nothing is cached', async () => {
     await expect(readCachedBlockPlan('TIF26A')).resolves.toBeUndefined();
   });

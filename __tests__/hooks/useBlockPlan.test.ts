@@ -60,22 +60,22 @@ describe('useBlockPlan', () => {
   });
 
   it('keys the query by the normalized course code', () => {
+    // Offline and reconnect behaviour (networkMode, refetchOnReconnect) is
+    // covered by useBlockPlan.integration.test.tsx. The caching intervals are
+    // pinned here because no behaviour test observes them.
     useBlockPlan('wwi25a-am');
 
     expect(lastQueryOptions()).toEqual(
       expect.objectContaining({
         queryKey: ['blockPlan', 'WWI25A'],
-        networkMode: 'always',
         staleTime: 1000 * 60 * 60 * 24,
         refetchOnMount: false,
-        refetchOnReconnect: 'always',
         enabled: true,
       })
     );
     expect(mockUseQuery.mock.calls[0][0]).toEqual(
       expect.objectContaining({
         queryKey: ['blockPlanCache', 'WWI25A'],
-        networkMode: 'always',
         staleTime: Infinity,
         enabled: true,
       })
@@ -136,7 +136,7 @@ describe('useBlockPlan', () => {
     ).rejects.toMatchObject({ code: BlockPlanErrorCode.Network });
   });
 
-  it('treats a 404 as authoritative and does not serve a cached plan', async () => {
+  it('treats a 404 as authoritative and drops the cached plan', async () => {
     // The course has no block plan, so a previously cached one must not keep
     // the feature visible.
     mockGetBlockPlan.mockRejectedValue(
@@ -149,17 +149,6 @@ describe('useBlockPlan', () => {
       lastQueryOptions().queryFn({ signal: undefined })
     ).resolves.toEqual({ plan: null, fromCache: false });
     expect(mockReadCache).not.toHaveBeenCalled();
-  });
-
-  it('drops the cached plan on a 404', async () => {
-    mockGetBlockPlan.mockRejectedValue(
-      new BlockPlanError(BlockPlanErrorCode.NotFound, { status: 404 })
-    );
-    useBlockPlan('TIF26A');
-
-    await expect(
-      lastQueryOptions().queryFn({ signal: undefined })
-    ).resolves.toEqual({ plan: null, fromCache: false });
     expect(mockClearCache).toHaveBeenCalledWith('TIF26A');
   });
 

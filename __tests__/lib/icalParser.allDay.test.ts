@@ -1,6 +1,6 @@
 import { parseIcal } from '@/lib/icalParser';
 
-// Runs in the host timezone with `npm run test`; icalService.timezones.test.ts
+// Runs in the host timezone with `npm run test`; icalParser.timezones.test.ts
 // runs it again in separate processes with other device timezones.
 
 function berlinYmd(date: Date): string {
@@ -44,7 +44,7 @@ function allDayIcs(
   ].join('\n');
 }
 
-describe(`icalService all-day events (device timezone ${
+describe(`icalParser all-day events (device timezone ${
   Intl.DateTimeFormat().resolvedOptions().timeZone
 })`, () => {
   it('runs in the requested device timezone', () => {

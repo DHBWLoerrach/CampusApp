@@ -7,7 +7,7 @@ import path from 'path';
 const DEVICE_TIME_ZONES = ['Pacific/Auckland', 'America/Los_Angeles'];
 
 const ROOT = path.resolve(__dirname, '../..');
-const SUITE = path.join(__dirname, 'icalService.allDay.test.ts');
+const SUITE = path.join(__dirname, 'icalParser.allDay.test.ts');
 const JEST_BIN = path.join(ROOT, 'node_modules/jest/bin/jest.js');
 
 interface SuiteRun {
@@ -38,7 +38,7 @@ function runSuite(timeZone: string): Promise<SuiteRun> {
   });
 }
 
-describe('icalService all-day events in other device timezones', () => {
+describe('icalParser all-day events in other device timezones', () => {
   const runs = new Map<string, SuiteRun>();
 
   beforeAll(async () => {
@@ -55,7 +55,7 @@ describe('icalService all-day events in other device timezones', () => {
 
     // Guards against the suite silently running in the host timezone
     expect(suiteTitles).toContain(
-      `icalService all-day events (device timezone ${timeZone})`
+      `icalParser all-day events (device timezone ${timeZone})`
     );
     expect(result.numFailedTests).toBe(0);
     expect(result.numPassedTests).toBeGreaterThan(0);

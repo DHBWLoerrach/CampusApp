@@ -197,6 +197,48 @@ describe('useBlockPlan integration', () => {
     }
   });
 
+  it('refetches on reconnect even while the loaded plan is fresh', async () => {
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        json: async () => PLAN,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        json: async () => UPDATED_PLAN,
+      });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result, unmount } = await renderHook(() => useBlockPlan('TIF26A'), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    try {
+      await waitFor(() => {
+        expect(result.current.data).toEqual({ plan: PLAN, fromCache: false });
+      });
+
+      await act(() => onlineManager.setOnline(false));
+      await act(() => onlineManager.setOnline(true));
+
+      await waitFor(() => {
+        expect(result.current.data).toEqual({
+          plan: UPDATED_PLAN,
+          fromCache: false,
+        });
+      });
+    } finally {
+      await unmount();
+      queryClient.clear();
+    }
+  });
+
   it('refreshes a persisted fallback when the connection returns', async () => {
     await writeCachedBlockPlan('TIF26A', PLAN);
     onlineManager.setOnline(false);

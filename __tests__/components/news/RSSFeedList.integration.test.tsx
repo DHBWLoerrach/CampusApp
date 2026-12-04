@@ -1,5 +1,9 @@
 import type { PropsWithChildren } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import {
   act,
   cleanup,
@@ -79,6 +83,26 @@ describe('RSSFeedList integration', () => {
     jest.clearAllTimers();
     jest.useRealTimers();
     jest.restoreAllMocks();
+    onlineManager.setOnline(true);
+  });
+
+  it('refetches on reconnect even while the loaded feed is fresh', async () => {
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(mockResponse(FEED_XML));
+    const screen = await render(<RSSFeedList feedUrl={FEED_URL} />, {
+      wrapper: createWrapper(queryClient),
+    });
+    expect(await screen.findByText('Beitrag 1')).toBeTruthy();
+    fetchMock.mockResolvedValue(
+      mockResponse(FEED_XML.replace('Beitrag 1', 'Beitrag 2'))
+    );
+
+    await act(() => onlineManager.setOnline(false));
+    await act(() => onlineManager.setOnline(true));
+
+    expect(await screen.findByText('Beitrag 2')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('shows the error state and retries after an HTTP failure', async () => {

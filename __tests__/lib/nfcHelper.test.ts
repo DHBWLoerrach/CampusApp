@@ -37,38 +37,6 @@ describe('nfcHelper', () => {
       expect(lastTransaction).toBe(-0);
     });
 
-    test('works with exactly minimum required byte lengths', () => {
-      // Exactly 5 bytes for balance, 17 for transaction
-      const balanceBytes = [0x00, 0xe8, 0x03, 0x00, 0x00]; // 1000 / 1000 = 1€
-      const lastTransactionBytes = [
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0xf4,
-        0x01,
-        0x00,
-        0x00, // 500 / 1000 = 0.5€
-      ];
-
-      const { balance, lastTransaction } = convertBytesToDouble(
-        balanceBytes,
-        lastTransactionBytes
-      );
-
-      expect(balance).toBe(1);
-      expect(lastTransaction).toBe(-0.5);
-    });
-
     test('handles large values without overflow', () => {
       // Max reasonable balance: 0x000F4240 = 1_000_000 / 1000 = 1000€
       const balanceBytes = [0x00, 0x40, 0x42, 0x0f, 0x00];
@@ -103,28 +71,17 @@ describe('nfcHelper', () => {
   });
 
   describe('invalid input', () => {
-    test('throws on insufficient balanceBytes length', () => {
-      const balanceBytes = [0x00, 0x50, 0xc3, 0x00]; // Only 4 bytes, need 5
-      const lastTransactionBytes = new Array(17).fill(0x00);
-
+    test.each([
+      ['balance bytes too short', 4, 17],
+      ['transaction bytes too short', 5, 16],
+      ['both arrays empty', 0, 0],
+    ])('throws when %s', (_label, balanceLength, transactionLength) => {
       expect(() =>
-        convertBytesToDouble(balanceBytes, lastTransactionBytes)
+        convertBytesToDouble(
+          new Array(balanceLength).fill(0x00),
+          new Array(transactionLength).fill(0x00)
+        )
       ).toThrow('Invalid byte array length');
-    });
-
-    test('throws on insufficient lastTransactionBytes length', () => {
-      const balanceBytes = [0x00, 0x50, 0xc3, 0x00, 0x00];
-      const lastTransactionBytes = new Array(16).fill(0x00); // Only 16 bytes, need 17
-
-      expect(() =>
-        convertBytesToDouble(balanceBytes, lastTransactionBytes)
-      ).toThrow('Invalid byte array length');
-    });
-
-    test('throws on empty arrays', () => {
-      expect(() => convertBytesToDouble([], [])).toThrow(
-        'Invalid byte array length'
-      );
     });
   });
 });

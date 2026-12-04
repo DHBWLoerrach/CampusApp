@@ -1,90 +1,69 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import ErrorWithReloadButton from '@/components/ui/ErrorWithReloadButton';
 
-// Mock useThemeColor hook
 jest.mock('@/hooks/useThemeColor', () => ({
   useThemeColor: () => '#E2001A',
 }));
 
 describe('ErrorWithReloadButton', () => {
-  const mockRefetch = jest.fn();
-  const testError = new Error('Netzwerkfehler');
-
-  beforeEach(() => {
-    mockRefetch.mockClear();
-  });
-
-  it('displays error message', async () => {
+  it.each([
+    [
+      'the error message',
+      new Error('Netzwerkfehler'),
+      undefined,
+      'Netzwerkfehler',
+    ],
+    [
+      'a custom message first',
+      new Error('boom'),
+      'Kurs nicht gefunden',
+      'Kurs nicht gefunden',
+    ],
+    [
+      'a fallback for an empty message',
+      new Error(''),
+      undefined,
+      'Bitte versuche es später erneut.',
+    ],
+  ])('shows %s', async (_label, error, message, expected) => {
     const { getByText } = await render(
       <ErrorWithReloadButton
-        error={testError}
+        error={error}
+        message={message}
         isFetching={false}
-        refetch={mockRefetch}
+        refetch={jest.fn()}
       />
     );
 
     expect(getByText('Ein Fehler ist aufgetreten:')).toBeTruthy();
-    expect(getByText('Netzwerkfehler')).toBeTruthy();
+    expect(getByText(expected)).toBeTruthy();
   });
 
-  it('uses a fallback when the error message is empty', async () => {
-    const { getByText } = await render(
+  it('calls refetch from the labelled reload button', async () => {
+    const refetch = jest.fn();
+    const { getByLabelText, getByText } = await render(
       <ErrorWithReloadButton
-        error={new Error('')}
+        error={new Error('Netzwerkfehler')}
         isFetching={false}
-        refetch={mockRefetch}
-      />
-    );
-
-    expect(getByText('Bitte versuche es später erneut.')).toBeTruthy();
-  });
-
-  it('shows "Neu laden" button when not fetching', async () => {
-    const { getByText } = await render(
-      <ErrorWithReloadButton
-        error={testError}
-        isFetching={false}
-        refetch={mockRefetch}
+        refetch={refetch}
       />
     );
 
     expect(getByText('Neu laden')).toBeTruthy();
+    await fireEvent.press(getByLabelText('Erneut laden'));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it('shows "Wird neu geladen…" button when fetching', async () => {
+  it('shows the reloading state while fetching', async () => {
     const { getByText } = await render(
       <ErrorWithReloadButton
-        error={testError}
-        isFetching={true}
-        refetch={mockRefetch}
+        error={new Error('Netzwerkfehler')}
+        isFetching
+        refetch={jest.fn()}
       />
     );
 
     expect(getByText('Wird neu geladen…')).toBeTruthy();
-  });
-
-  it('calls refetch when button is pressed', async () => {
-    const { getByText } = await render(
-      <ErrorWithReloadButton
-        error={testError}
-        isFetching={false}
-        refetch={mockRefetch}
-      />
-    );
-
-    await fireEvent.press(getByText('Neu laden'));
-    expect(mockRefetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('has correct accessibility label', async () => {
-    const { getByLabelText } = await render(
-      <ErrorWithReloadButton
-        error={testError}
-        isFetching={false}
-        refetch={mockRefetch}
-      />
-    );
-
-    expect(getByLabelText('Erneut laden')).toBeTruthy();
   });
 });
