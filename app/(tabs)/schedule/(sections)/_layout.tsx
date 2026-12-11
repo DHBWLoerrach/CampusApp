@@ -5,7 +5,6 @@ import {
   TopTabs,
   type MaterialTopTabBarProps,
 } from 'expo-router/js-top-tabs';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -35,24 +34,12 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import TopTabLabel from '@/components/ui/TopTabLabel';
 
-// Create a shared query client instance for all schedule views
 // The promo banner card has 12dp side margins; widening its wrapper by those
 // margins lines the card up with the readable lecture list below it.
 const PROMO_BANNER_WRAPPER = {
   ...READABLE_CONTENT,
   maxWidth: READABLE_CONTENT_MAX_WIDTH + 2 * 12,
 };
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Data is considered "fresh" for 4 hours. No refetch on mount.
-      staleTime: 1000 * 60 * 60 * 4,
-      // Data stays in cache for 24 hours after being unused.
-      gcTime: 1000 * 60 * 60 * 24,
-    },
-  },
-});
 
 export default function ScheduleLayout() {
   const { selectedCourse, setSelectedCourse, isLoading } = useCourseContext();
@@ -234,53 +221,51 @@ export default function ScheduleLayout() {
   };
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <>
-        {/* Keeps the JS tab bar and content clear of side insets, which the
-            native stack header above already respects. */}
-        <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
-          {selectedCourse ? (
-            // Show tabs when course is selected
-            <TopTabs
-              safeAreaInsets={TOP_TABS_SAFE_AREA_INSETS}
-              screenOptions={enhancedTabBarOptions}
-              tabBar={renderTabBar}
-            >
-              <TopTabs.Screen
-                name="index"
-                options={{ title: 'Liste' }}
-                listeners={{ focus: () => handleSubTabFocus('index') }}
-              />
-              <TopTabs.Screen
-                name="week"
-                options={{ title: 'Woche' }}
-                listeners={{ focus: () => handleSubTabFocus('week') }}
-              />
-              <TopTabs.Screen
-                name="day"
-                options={{ title: 'Tag' }}
-                listeners={{ focus: () => handleSubTabFocus('day') }}
-              />
-            </TopTabs>
-          ) : (
-            // Show course setup when no course is selected
-            <CourseSetup onCourseSelected={handleCourseSelected} />
-          )}
-        </SafeAreaView>
-        <BottomSheet
-          visible={promoOpen}
-          title="DHBW Code Companion"
-          titleContent={<CodeCompanionPromoSheetTitle />}
+    <>
+      {/* Keeps the JS tab bar and content clear of side insets, which the
+          native stack header above already respects. */}
+      <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
+        {selectedCourse ? (
+          // Show tabs when course is selected
+          <TopTabs
+            safeAreaInsets={TOP_TABS_SAFE_AREA_INSETS}
+            screenOptions={enhancedTabBarOptions}
+            tabBar={renderTabBar}
+          >
+            <TopTabs.Screen
+              name="index"
+              options={{ title: 'Liste' }}
+              listeners={{ focus: () => handleSubTabFocus('index') }}
+            />
+            <TopTabs.Screen
+              name="week"
+              options={{ title: 'Woche' }}
+              listeners={{ focus: () => handleSubTabFocus('week') }}
+            />
+            <TopTabs.Screen
+              name="day"
+              options={{ title: 'Tag' }}
+              listeners={{ focus: () => handleSubTabFocus('day') }}
+            />
+          </TopTabs>
+        ) : (
+          // Show course setup when no course is selected
+          <CourseSetup onCourseSelected={handleCourseSelected} />
+        )}
+      </SafeAreaView>
+      <BottomSheet
+        visible={promoOpen}
+        title="DHBW Code Companion"
+        titleContent={<CodeCompanionPromoSheetTitle />}
+        onClose={closePromo}
+      >
+        <CodeCompanionPromoSheetContent
           onClose={closePromo}
-        >
-          <CodeCompanionPromoSheetContent
-            onClose={closePromo}
-            onHideForever={() => {
-              void dismissPromoForever();
-            }}
-          />
-        </BottomSheet>
-      </>
-    </QueryClientProvider>
+          onHideForever={() => {
+            void dismissPromoForever();
+          }}
+        />
+      </BottomSheet>
+    </>
   );
 }

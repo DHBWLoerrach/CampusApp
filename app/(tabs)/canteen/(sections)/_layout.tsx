@@ -11,7 +11,6 @@ import { weekdayDates } from '@/lib/canteenService';
 import { useTodayInBerlin } from '@/hooks/useTodayInBerlin';
 import { CanteenDaysProvider } from '@/context/CanteenDaysContext';
 import { getCanteenClosureForDates } from '@/lib/canteenClosures';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { topTabBarOptions } from '@/constants/Navigation';
 import {
   MEDIUM_WINDOW_MIN_WIDTH,
@@ -19,16 +18,6 @@ import {
 } from '@/constants/Layout';
 import CanteenClosedScreen from '@/components/canteen/CanteenClosedScreen';
 import TopTabLabel from '@/components/ui/TopTabLabel';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 30, // 30 minutes
-      gcTime: 1000 * 60 * 60 * 6, // 6 hours
-      retry: 1,
-    },
-  },
-});
 
 function titleForDay(day: Date | undefined, today: Date, longWeekday: boolean) {
   if (!(day instanceof Date) || isNaN(day.getTime())) return '—';
@@ -73,11 +62,9 @@ export default function CanteenLayout() {
 
   if (closure) {
     return (
-      <QueryClientProvider client={queryClient}>
-        <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
-          <CanteenClosedScreen closure={closure} />
-        </SafeAreaView>
-      </QueryClientProvider>
+      <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
+        <CanteenClosedScreen closure={closure} />
+      </SafeAreaView>
     );
   }
 
@@ -89,24 +76,22 @@ export default function CanteenLayout() {
   };
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {/* The native stack header keeps clear of side insets (e.g. the status
-          bar column on a folded cover display), the JS tab bar and the day
-          views do not, so pad them horizontally here. */}
-      <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
-        <CanteenDaysProvider value={days}>
-          <TopTabs
-            safeAreaInsets={TOP_TABS_SAFE_AREA_INSETS}
-            screenOptions={enhancedTabBarOptions}
-          >
-            <TopTabs.Screen name="index" options={{ title: titles.index }} />
-            <TopTabs.Screen name="day1" options={{ title: titles.day1 }} />
-            <TopTabs.Screen name="day2" options={{ title: titles.day2 }} />
-            <TopTabs.Screen name="day3" options={{ title: titles.day3 }} />
-            <TopTabs.Screen name="day4" options={{ title: titles.day4 }} />
-          </TopTabs>
-        </CanteenDaysProvider>
-      </SafeAreaView>
-    </QueryClientProvider>
+    /* The native stack header keeps clear of side insets (e.g. the status
+       bar column on a folded cover display), the JS tab bar and the day
+       views do not, so pad them horizontally here. */
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
+      <CanteenDaysProvider value={days}>
+        <TopTabs
+          safeAreaInsets={TOP_TABS_SAFE_AREA_INSETS}
+          screenOptions={enhancedTabBarOptions}
+        >
+          <TopTabs.Screen name="index" options={{ title: titles.index }} />
+          <TopTabs.Screen name="day1" options={{ title: titles.day1 }} />
+          <TopTabs.Screen name="day2" options={{ title: titles.day2 }} />
+          <TopTabs.Screen name="day3" options={{ title: titles.day3 }} />
+          <TopTabs.Screen name="day4" options={{ title: titles.day4 }} />
+        </TopTabs>
+      </CanteenDaysProvider>
+    </SafeAreaView>
   );
 }

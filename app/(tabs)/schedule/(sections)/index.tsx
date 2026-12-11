@@ -70,9 +70,6 @@ function renderLecture({ item }: { item: TimetableEvent }) {
   return <LectureCard event={item} />;
 }
 
-/**
- * Main schedule component - now uses shared QueryClient from layout
- */
 export default function ScheduleList() {
   const ref = useRef<SectionList<TimetableEvent, ScheduleSection>>(null);
   // SectionList scrolls via getScrollResponder() at runtime, but the hook's

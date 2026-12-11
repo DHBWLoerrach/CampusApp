@@ -6,6 +6,7 @@ import {
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -18,6 +19,17 @@ import { RoleProvider, useRoleContext } from '@/context/RoleContext';
 import { configureQueryOnlineManager } from '@/lib/queryOnlineManager';
 
 configureQueryOnlineManager();
+
+// Single app-wide React Query client. Individual hooks and views override
+// caching and retry options where they differ from these defaults.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 30, // 30 mins
+      gcTime: 1000 * 60 * 60 * 24, // 24 hours
+    },
+  },
+});
 
 function RootNavigator() {
   const colorScheme = useColorScheme();
@@ -60,10 +72,12 @@ export default function RootLayout() {
   useClearImageMemoryCacheOnBackground();
 
   return (
-    <ColorSchemeProvider>
-      <RoleProvider>
-        <RootNavigator />
-      </RoleProvider>
-    </ColorSchemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ColorSchemeProvider>
+        <RoleProvider>
+          <RootNavigator />
+        </RoleProvider>
+      </ColorSchemeProvider>
+    </QueryClientProvider>
   );
 }

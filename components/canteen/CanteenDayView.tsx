@@ -136,6 +136,9 @@ export default function CanteenDayView({ date }: { date: Date }) {
       const days = normalizeCanteenData(raw);
       return { days };
     },
+    staleTime: 1000 * 60 * 30, // 30 minutes
+    gcTime: 1000 * 60 * 60 * 6, // 6 hours
+    retry: 1,
     refetchOnReconnect: 'always',
   });
 

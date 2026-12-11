@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -99,28 +100,38 @@ function RoleSwitcher() {
   );
 }
 
-function renderView({
-  queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  }),
-  date = DAY,
-}: { queryClient?: QueryClient; date?: Date } = {}) {
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <RoleProvider>
-        <RoleSwitcher />
-        <CanteenDayView date={date} />
-      </RoleProvider>
-    </QueryClientProvider>
-  );
+function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0 } },
+  });
 }
 
 describe('CanteenDayView', () => {
+  let queryClient: QueryClient;
+
+  function renderView({ date = DAY }: { date?: Date } = {}) {
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <RoleProvider>
+          <RoleSwitcher />
+          <CanteenDayView date={date} />
+        </RoleProvider>
+      </QueryClientProvider>
+    );
+  }
+
   beforeEach(() => {
+    queryClient = createQueryClient();
     mockStore.clear();
     mockOnlineStatus = { isOnline: true, isOffline: false, isReady: true };
     mockFetchCanteenRaw.mockReset().mockResolvedValue(MENU_XML);
     mockGetCanteenClosure.mockReset().mockReturnValue(null);
+  });
+
+  afterEach(async () => {
+    await cleanup();
+    await queryClient.cancelQueries();
+    queryClient.clear();
   });
 
   it('shows the guest price when no role is selected', async () => {
@@ -197,9 +208,6 @@ describe('CanteenDayView', () => {
       '</plan>',
     ].join('\n');
     mockFetchCanteenRaw.mockResolvedValue(twoDayXml);
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-    });
 
     const { rerender } = await render(
       <QueryClientProvider client={queryClient}>
@@ -236,7 +244,7 @@ describe('CanteenDayView', () => {
   });
 
   it('shows the error and recovers after a retry', async () => {
-    mockFetchCanteenRaw.mockRejectedValueOnce(
+    mockFetchCanteenRaw.mockRejectedValue(
       new Error('SWFR API Fehler: 503 Service Unavailable')
     );
 
@@ -248,7 +256,9 @@ describe('CanteenDayView', () => {
     expect(
       screen.getByText('SWFR API Fehler: 503 Service Unavailable')
     ).toBeTruthy();
+    expect(mockFetchCanteenRaw).toHaveBeenCalledTimes(2);
 
+    mockFetchCanteenRaw.mockResolvedValue(MENU_XML);
     await fireEvent.press(screen.getByText('Erneut versuchen'));
 
     expect(await screen.findByText('Linsencurry · mit Reis')).toBeTruthy();
@@ -261,18 +271,9 @@ describe('CanteenDayView', () => {
   ])(
     'shows an error with retry instead of an empty state for an unexpected HTTP 200 response: %s',
     async (responseBody) => {
-      mockFetchCanteenRaw.mockResolvedValueOnce(responseBody);
-      const queryClient = new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: false,
-            staleTime: 1000 * 60 * 30,
-            gcTime: Infinity,
-          },
-        },
-      });
+      mockFetchCanteenRaw.mockResolvedValue(responseBody);
 
-      await renderView({ queryClient });
+      await renderView();
 
       expect(
         await screen.findByText('Fehler beim Laden des Speiseplans')
@@ -280,6 +281,7 @@ describe('CanteenDayView', () => {
       expect(screen.queryByText('Kein Speiseplan gefunden.')).toBeNull();
       expect(queryClient.getQueryData(['canteen-swfr'])).toBeUndefined();
 
+      mockFetchCanteenRaw.mockResolvedValue(MENU_XML);
       await fireEvent.press(screen.getByText('Erneut versuchen'));
 
       expect(await screen.findByText('Linsencurry · mit Reis')).toBeTruthy();
@@ -287,17 +289,16 @@ describe('CanteenDayView', () => {
   );
 
   it('keeps showing the cached menu when a refresh returns an error page', async () => {
-    mockFetchCanteenRaw.mockResolvedValueOnce(
+    mockFetchCanteenRaw.mockResolvedValue(
       '<html><body>Wartungsarbeiten</body></html>'
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-    });
-    queryClient.setQueryData(['canteen-swfr'], {
-      days: normalizeCanteenData(MENU_XML),
-    });
+    queryClient.setQueryData(
+      ['canteen-swfr'],
+      { days: normalizeCanteenData(MENU_XML) },
+      { updatedAt: Date.now() - 1000 * 60 * 31 }
+    );
 
-    await renderView({ queryClient });
+    await renderView();
 
     await waitFor(() => {
       expect(queryClient.getQueryState(['canteen-swfr'])?.error).toBeInstanceOf(
@@ -324,14 +325,11 @@ describe('CanteenDayView', () => {
   it('keeps showing the cached menu with a banner when offline', async () => {
     mockOnlineStatus = { isOnline: false, isOffline: true, isReady: true };
     mockFetchCanteenRaw.mockRejectedValue(new Error('Network request failed'));
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-    });
     queryClient.setQueryData(['canteen-swfr'], {
       days: normalizeCanteenData(MENU_XML),
     });
 
-    await renderView({ queryClient });
+    await renderView();
 
     expect(await screen.findByText('Linsencurry · mit Reis')).toBeTruthy();
     expect(
@@ -367,9 +365,6 @@ describe('CanteenDayView', () => {
     const schemeSpy = jest
       .spyOn(ReactNative, 'useColorScheme')
       .mockReturnValue('light');
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-    });
 
     try {
       await render(
