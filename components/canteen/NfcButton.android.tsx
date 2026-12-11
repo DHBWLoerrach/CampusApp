@@ -15,7 +15,8 @@ export default function NfcButton() {
   const onPress = async () => {
     if (!tryAcquireNfcScanLock()) return;
 
-    // Once the sheet is open it owns the lock and releases it on unmount.
+    // Once the sheet is open it owns the lock and releases it when its NFC
+    // session finishes.
     let navigated = false;
     try {
       const isNfcAvailable =

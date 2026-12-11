@@ -120,6 +120,7 @@ export default function NfcSheetScreen() {
     // Cleanup on unmount (swipe-dismiss, hardware back, or "Fertig" button)
     return () => {
       cancelled = true;
+      clearTimeout(timeoutHandle);
       stop();
     };
   }, []);
