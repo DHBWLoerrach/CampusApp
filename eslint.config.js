@@ -6,7 +6,7 @@ module.exports = defineConfig([
   expoConfig,
   {
     // Build output and generated files (CNG native projects, Expo types).
-    ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*'],
+    ignores: ['dist/*', '.expo/*', 'expo-env.d.ts', 'android/*', 'ios/*'],
   },
   {
     // Jest mock factories run before imports are available, so they must use
