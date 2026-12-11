@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import ExpoCheckbox from 'expo-checkbox';
 import { Stack, router } from 'expo-router';
 import { ThemedText } from '@/components/ui/ThemedText';
@@ -48,12 +49,13 @@ export default function WelcomeScreen() {
           <Image
             source={require('../assets/images/app/welcome-header.png')}
             style={styles.headerImage}
-            resizeMode="cover"
+            contentFit="cover"
           />
           {/* Circular DHBW logo overlay at the top-left */}
           <Image
             source={require('../assets/images/icon.png')}
             style={styles.headerLogo}
+            accessible
             accessibilityLabel="DHBW Logo"
           />
         </View>

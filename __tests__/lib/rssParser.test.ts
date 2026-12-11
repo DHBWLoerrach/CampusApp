@@ -171,6 +171,43 @@ describe('parseRSSFeed', () => {
     expect(feed.items).toHaveLength(2);
     expect(feed.items.map((i) => i.title)).toEqual(['First', 'Second']);
   });
+
+  it('always extracts string ids from numeric, attributed, and CDATA guids or links', () => {
+    const xml = [
+      '<rss version="2.0">',
+      '  <channel>',
+      '    <item>',
+      '      <title>Numeric GUID</title>',
+      '      <guid>12345</guid>',
+      '    </item>',
+      '    <item>',
+      '      <title>Attributed Numeric GUID</title>',
+      '      <guid isPermaLink="false">67890</guid>',
+      '    </item>',
+      '    <item>',
+      '      <title>CDATA GUID</title>',
+      '      <guid><![CDATA[cdata-id-1]]></guid>',
+      '    </item>',
+      '    <item>',
+      '      <title>CDATA Link Fallback</title>',
+      '      <link><![CDATA[https://example.org/post/2]]></link>',
+      '    </item>',
+      '  </channel>',
+      '</rss>',
+    ].join('\n');
+
+    const feed = parseRSSFeed(xml);
+    expect(feed.items.map((i) => i.id)).toEqual([
+      '12345',
+      '67890',
+      'cdata-id-1',
+      'https://example.org/post/2',
+    ]);
+    for (const item of feed.items) {
+      expect(typeof item.id).toBe('string');
+    }
+    expect(feed.items[3].link).toBe('https://example.org/post/2');
+  });
 });
 
 describe('fetchAndParseRSSFeed', () => {

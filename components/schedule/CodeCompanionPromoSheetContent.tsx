@@ -1,12 +1,12 @@
 import {
   Alert,
-  Image,
   Linking,
   Platform,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { dhbwRed } from '@/constants/Colors';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { useThemeColor } from '@/hooks/useThemeColor';

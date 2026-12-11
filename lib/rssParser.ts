@@ -64,7 +64,7 @@ function extractDescription(item: any): string {
 
 // Helper function to extract ID from item
 function extractId(item: any): string {
-  return item.guid?.['#text'] || item.guid || item.link || '';
+  return extractText(item.guid).trim() || extractText(item.link).trim();
 }
 
 // Helper function to extract enclosures
@@ -125,11 +125,11 @@ export function parseRSSFeed(xmlString: string, feedUrl?: string): RSSFeed {
     .map((item: any) => ({
       id: extractId(item),
       title: extractText(item.title),
-      published: item.pubDate || '',
+      published: extractText(item.pubDate).trim(),
       content: extractContent(item),
       description: extractDescription(item),
       enclosures: extractEnclosures(item),
-      link: item.link || '',
+      link: extractText(item.link).trim(),
     }));
 
   const feed = { items };

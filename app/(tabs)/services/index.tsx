@@ -1,12 +1,6 @@
 import { useMemo, useState } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type ImageSourcePropType,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, type ImageProps } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol';
@@ -83,7 +77,7 @@ type ServiceGroup = {
     displayTitle?: string;
     icon: IconSymbolName;
     url?: string;
-    image?: ImageSourcePropType;
+    image?: ImageProps['source'];
     content?: InfoKey;
     route?: Href;
   }[];
@@ -179,7 +173,7 @@ export default function ServicesScreen() {
 
   const [imageModal, setImageModal] = useState<{
     title: string;
-    source: ImageSourcePropType;
+    source: ImageProps['source'];
   } | null>(null);
   const [infoKey, setInfoKey] = useState<InfoKey | null>(null);
   const Active = useMemo(
@@ -243,13 +237,15 @@ export default function ServicesScreen() {
         title={imageModal?.title || ''}
         onClose={() => setImageModal(null)}
       >
-        <Image
-          source={imageModal?.source}
-          style={styles.modalImage}
-          resizeMode="contain"
-          accessible
-          accessibilityLabel={imageModal?.title || ''}
-        />
+        {imageModal ? (
+          <Image
+            source={imageModal.source}
+            style={styles.modalImage}
+            contentFit="contain"
+            accessible
+            accessibilityLabel={imageModal.title}
+          />
+        ) : null}
       </InfoModal>
 
       <InfoModal
@@ -326,7 +322,10 @@ const styles = StyleSheet.create({
   },
   modalImage: {
     width: '100%',
-    height: '70%',
+    // Matches assets/images/app/campus-hangstr.jpg (695x551) so Yoga gives
+    // expo-image a definite height inside the auto-sized InfoModal container.
+    aspectRatio: 695 / 551,
+    flexShrink: 1,
     borderRadius: 12,
     borderCurve: 'continuous',
   },

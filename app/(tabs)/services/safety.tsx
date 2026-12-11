@@ -3,10 +3,9 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Image,
   ScrollView,
-  type ImageSourcePropType,
 } from 'react-native';
+import { Image, type ImageProps } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { ThemedView } from '@/components/ui/ThemedView';
@@ -18,7 +17,7 @@ import { openLink } from '@/lib/utils';
 const links: {
   title: string;
   url: string;
-  img: ImageSourcePropType;
+  img: ImageProps['source'];
 }[] = [
   {
     title: 'Herzlich Willkommen',
@@ -87,7 +86,7 @@ export default function SafetyScreen() {
                 <Image
                   source={item.img}
                   style={styles.image}
-                  resizeMode="cover"
+                  contentFit="cover"
                   accessible
                   accessibilityLabel={item.title}
                 />

@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useClearImageMemoryCacheOnBackground } from '@/hooks/useClearImageMemoryCacheOnBackground';
 import {
   ColorSchemeProvider,
   useColorSchemeOverride,
@@ -56,6 +57,8 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  useClearImageMemoryCacheOnBackground();
+
   return (
     <ColorSchemeProvider>
       <RoleProvider>

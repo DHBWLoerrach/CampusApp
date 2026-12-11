@@ -81,8 +81,9 @@ function ListItem({ item }: { item: Item }) {
           <Image
             style={styles.thumb}
             source={thumb}
+            recyclingKey={item.id}
             placeholder={{ blurhash }}
-            transition={1000}
+            transition={200}
           />
         )}
         <View style={styles.textContainer}>
