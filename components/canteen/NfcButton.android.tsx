@@ -1,14 +1,11 @@
-import { ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import NfcManager from 'react-native-nfc-manager';
 import NfcTriggerCard from '@/components/canteen/NfcTriggerCard';
+import { releaseNfcScanLock, tryAcquireNfcScanLock } from '@/lib/nfcScanLock';
 
-type Props = {
-  render?: (args: { onPress: () => void; isScanning: boolean }) => ReactNode;
-};
-
-export default function NfcButton({ render }: Props) {
+export default function NfcButton() {
   useEffect(() => {
     NfcManager.isSupported().then((supported) => {
       if (supported) NfcManager.start();
@@ -16,21 +13,28 @@ export default function NfcButton({ render }: Props) {
   }, []);
 
   const onPress = async () => {
-    const isNfcAvailable =
-      (await NfcManager.isSupported()) && (await NfcManager.isEnabled());
+    if (!tryAcquireNfcScanLock()) return;
 
-    if (!isNfcAvailable) {
-      Alert.alert(
-        'Guthaben-Info',
-        'NFC scheint von deinem Gerät nicht unterstützt zu werden.'
-      );
-      return;
+    // Once the sheet is open it owns the lock and releases it on unmount.
+    let navigated = false;
+    try {
+      const isNfcAvailable =
+        (await NfcManager.isSupported()) && (await NfcManager.isEnabled());
+
+      if (!isNfcAvailable) {
+        Alert.alert(
+          'Guthaben-Info',
+          'NFC scheint von deinem Gerät nicht unterstützt zu werden.'
+        );
+        return;
+      }
+
+      router.push('/canteen/nfc-sheet');
+      navigated = true;
+    } finally {
+      if (!navigated) releaseNfcScanLock();
     }
-
-    router.push('/canteen/nfc-sheet');
   };
-
-  if (render) return <>{render({ onPress, isScanning: false })}</>;
 
   return <NfcTriggerCard onPress={onPress} />;
 }

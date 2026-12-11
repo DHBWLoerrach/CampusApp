@@ -1,14 +1,13 @@
-import { ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Alert, Vibration } from 'react-native';
-import NfcManager, { NfcTech } from 'react-native-nfc-manager';
+import NfcManager, { NfcEvents, NfcTech } from 'react-native-nfc-manager';
 import convertBytesToDouble from '@/lib/nfcHelper';
+import { releaseNfcScanLock, tryAcquireNfcScanLock } from '@/lib/nfcScanLock';
 import NfcTriggerCard from '@/components/canteen/NfcTriggerCard';
 
-type Props = {
-  render?: (args: { onPress: () => void }) => ReactNode;
-};
+const RESULT_DISPLAY_MS = 5000;
 
-export default function NfcButton({ render }: Props) {
+export default function NfcButton() {
   useEffect(() => {
     NfcManager.isSupported().then((supported) => {
       if (supported) NfcManager.start();
@@ -16,6 +15,16 @@ export default function NfcButton({ render }: Props) {
   }, []);
 
   const onPress = async () => {
+    // A second requestTechnology call would fail and show an error alert.
+    if (!tryAcquireNfcScanLock()) return;
+    try {
+      await scan();
+    } finally {
+      releaseNfcScanLock();
+    }
+  };
+
+  const scan = async () => {
     const isNfcAvailable =
       (await NfcManager.isSupported()) && (await NfcManager.isEnabled());
 
@@ -26,6 +35,12 @@ export default function NfcButton({ render }: Props) {
       );
       return;
     }
+
+    // Resolves when iOS closes the NFC dialog, also when the user dismisses it.
+    const sessionClosed = new Promise<void>((resolve) => {
+      NfcManager.setEventListener(NfcEvents.SessionClosed, () => resolve());
+    });
+    let resultTimer: ReturnType<typeof setTimeout> | undefined;
 
     try {
       await NfcManager.requestTechnology(NfcTech.MifareIOS, {
@@ -50,8 +65,14 @@ export default function NfcButton({ render }: Props) {
         `Guthaben (ohne Gewähr): ${balance} €\nLetzte Transaktion: ${lastTransaction} €`
       );
 
-      // Give the iOS NFC sheet time to show the result before closing the session.
-      await new Promise((resolve) => setTimeout(resolve, 5000));
+      // Give the iOS NFC sheet time to show the result before closing the
+      // session, unless the user closes it earlier.
+      await Promise.race([
+        sessionClosed,
+        new Promise<void>((resolve) => {
+          resultTimer = setTimeout(resolve, RESULT_DISPLAY_MS);
+        }),
+      ]);
     } catch (ex: any) {
       const isCancelledByUser =
         ex instanceof Error &&
@@ -65,11 +86,11 @@ export default function NfcButton({ render }: Props) {
         console.warn('NFC Fehler (iOS):', ex);
       }
     } finally {
+      clearTimeout(resultTimer);
+      NfcManager.setEventListener(NfcEvents.SessionClosed, null);
       await NfcManager.cancelTechnologyRequest().catch(() => {});
     }
   };
-
-  if (render) return <>{render({ onPress })}</>;
 
   return <NfcTriggerCard onPress={onPress} />;
 }

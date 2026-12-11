@@ -10,7 +10,14 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NfcManager, { NfcTech } from 'react-native-nfc-manager';
 import convertBytesToDouble from '@/lib/nfcHelper';
+import { releaseNfcScanLock } from '@/lib/nfcScanLock';
 import { useThemeColor } from '@/hooks/useThemeColor';
+
+const SCAN_TIMEOUT_MS = 5000;
+const CANCEL_RETRY_MS = 250;
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type ScanState =
   | { status: 'scanning' }
@@ -25,25 +32,51 @@ export default function NfcSheetScreen() {
   const [state, setState] = useState<ScanState>({ status: 'scanning' });
 
   useEffect(() => {
-    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;
     let cancelled = false;
+    let requestPending = false;
+    let stopping: Promise<void> | null = null;
+
+    // The only place that cancels from outside the scan (timeout or close).
+    // On Android, requestTechnology registers for tag events before it sends
+    // the native request, and a cancel reaches only a request that exists. So
+    // the cancel is repeated until requestTechnology has settled. Once it has,
+    // there is nothing to stop and the scan ends the session itself.
+    const stop = () => {
+      stopping ??= (async () => {
+        while (requestPending) {
+          await NfcManager.cancelTechnologyRequest().catch(() => {});
+          if (requestPending) await sleep(CANCEL_RETRY_MS);
+        }
+      })();
+    };
 
     const scan = async () => {
       try {
         await NfcManager.cancelTechnologyRequest().catch(() => {});
+        // The sheet may close during any await.
+        if (cancelled) return;
 
         timeoutHandle = setTimeout(() => {
           timedOut = true;
-          NfcManager.cancelTechnologyRequest().catch(() => {});
-        }, 5000);
+          stop();
+        }, SCAN_TIMEOUT_MS);
 
-        await NfcManager.requestTechnology(NfcTech.IsoDep);
+        requestPending = true;
+        try {
+          await NfcManager.requestTechnology(NfcTech.IsoDep);
+        } finally {
+          requestPending = false;
+          clearTimeout(timeoutHandle);
+        }
+        if (cancelled) return;
         if (timedOut) throw new Error('timeout');
-        if (timeoutHandle) clearTimeout(timeoutHandle);
 
         await NfcManager.transceive([0x5a, 0x5f, 0x84, 0x15]);
+        if (cancelled) return;
         const balanceBytes = await NfcManager.transceive([0x6c, 0x1]);
+        if (cancelled) return;
         const lastTransactionBytes = await NfcManager.transceive([0xf5, 0x1]);
 
         const { balance, lastTransaction } = convertBytesToDouble(
@@ -71,6 +104,14 @@ export default function NfcSheetScreen() {
           });
           console.warn('NFC Fehler (Android):', ex);
         }
+      } finally {
+        // The library keeps working after a call returns, e.g. it unregisters
+        // tag events a second after a cancel. NfcButton took the lock before
+        // opening this sheet; it is released only after every NFC call of
+        // this session has finished, so a reopened sheet cannot overlap.
+        await stopping;
+        await NfcManager.cancelTechnologyRequest().catch(() => {});
+        releaseNfcScanLock();
       }
     };
 
@@ -79,8 +120,7 @@ export default function NfcSheetScreen() {
     // Cleanup on unmount (swipe-dismiss, hardware back, or "Fertig" button)
     return () => {
       cancelled = true;
-      if (timeoutHandle) clearTimeout(timeoutHandle);
-      NfcManager.cancelTechnologyRequest().catch(() => {});
+      stop();
     };
   }, []);
 
