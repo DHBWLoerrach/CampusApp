@@ -187,12 +187,40 @@ describe('normalizeCanteenData', () => {
     });
   });
 
-  it('returns an empty array for empty string input', () => {
-    expect(normalizeCanteenData('')).toEqual([]);
+  it.each([
+    '<plan />',
+    '<plan></plan>',
+    '<plan><ort id="677" /></plan>',
+    '<plan>\n  <!-- comment -->\n  <ort id="677">\n  </ort>\n</plan>',
+    '  \n<?xml version="1.0" encoding="UTF-8"?><plan><ort id="677"></ort></plan>',
+  ])('returns an empty array for a valid empty plan: %s', (xml) => {
+    expect(normalizeCanteenData(xml)).toEqual([]);
   });
 
-  it('returns an empty array when the structure is missing', () => {
-    expect(normalizeCanteenData('<other></other>')).toEqual([]);
+  it.each([
+    '',
+    '   ',
+    '<!DOCTYPE html><html><body><br>Wartungsarbeiten</body></html>',
+    '<plan><ort id="677"><tagesplan datum="2025-06-23">',
+    '<plan></other>',
+  ])('rejects empty, truncated or malformed XML: %s', (xml) => {
+    expect(() => normalizeCanteenData(xml)).toThrow('Ungültiges XML');
+  });
+
+  it.each([
+    '<html><body>Wartungsarbeiten</body></html>',
+    '<other></other>',
+    '<error>Invalid API key</error>',
+    '<plan>Fehler</plan>',
+    '<plan status="error">Fehler</plan>',
+    '<plan /><plan />',
+    '<plan><error>Invalid API key</error></plan>',
+    '<plan><ort>Fehler</ort></plan>',
+    '<plan><ort id="677">Fehler</ort></plan>',
+  ])('rejects responses without a valid plan structure: %s', (xml) => {
+    expect(() => normalizeCanteenData(xml)).toThrow(
+      'Unerwartetes Antwortformat'
+    );
   });
 
   it('produces no meal for a menue without a name', () => {

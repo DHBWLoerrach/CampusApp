@@ -1,5 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
 import CanteenDayView from '@/components/canteen/CanteenDayView';
 import { roles, type Role } from '@/constants/Roles';
@@ -245,6 +250,60 @@ describe('CanteenDayView', () => {
     await fireEvent.press(screen.getByText('Erneut versuchen'));
 
     expect(await screen.findByText('Linsencurry · mit Reis')).toBeTruthy();
+  });
+
+  it.each([
+    '<html><body>Wartungsarbeiten</body></html>',
+    '<!DOCTYPE html><html><body><br>Wartungsarbeiten</body></html>',
+    '<other></other>',
+  ])(
+    'shows an error with retry instead of an empty state for an unexpected HTTP 200 response: %s',
+    async (responseBody) => {
+      mockFetchCanteenRaw.mockResolvedValueOnce(responseBody);
+      const queryClient = new QueryClient({
+        defaultOptions: {
+          queries: {
+            retry: false,
+            staleTime: 1000 * 60 * 30,
+            gcTime: Infinity,
+          },
+        },
+      });
+
+      await renderView({ queryClient });
+
+      expect(
+        await screen.findByText('Fehler beim Laden des Speiseplans')
+      ).toBeTruthy();
+      expect(screen.queryByText('Kein Speiseplan gefunden.')).toBeNull();
+      expect(queryClient.getQueryData(['canteen-swfr'])).toBeUndefined();
+
+      await fireEvent.press(screen.getByText('Erneut versuchen'));
+
+      expect(await screen.findByText('Linsencurry · mit Reis')).toBeTruthy();
+    }
+  );
+
+  it('keeps showing the cached menu when a refresh returns an error page', async () => {
+    mockFetchCanteenRaw.mockResolvedValueOnce(
+      '<html><body>Wartungsarbeiten</body></html>'
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    queryClient.setQueryData(['canteen-swfr'], {
+      days: normalizeCanteenData(MENU_XML),
+    });
+
+    await renderView({ queryClient });
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['canteen-swfr'])?.error).toBeInstanceOf(
+        Error
+      );
+    });
+    expect(screen.getByText('Linsencurry · mit Reis')).toBeTruthy();
+    expect(screen.queryByText('Kein Speiseplan gefunden.')).toBeNull();
   });
 
   it('shows the offline state when there is no menu yet', async () => {

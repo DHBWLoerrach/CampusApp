@@ -1,5 +1,5 @@
 import { addDays, format } from 'date-fns';
-import { XMLParser } from 'fast-xml-parser';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import type { Role } from '@/constants/Roles';
 
 const API_KEY = process.env.EXPO_PUBLIC_SWFR_API_KEY as string;
@@ -35,42 +35,68 @@ export async function fetchCanteenRaw(): Promise<string> {
   return res.text();
 }
 
+// fast-xml-parser represents an empty tag (<plan />, <ort />) as '' and adds
+// '#text' when an element with attributes also carries text content.
+function isValidContainerNode(node: unknown): node is '' | Record<string, any> {
+  if (node === '') return true;
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    !Array.isArray(node) &&
+    !('#text' in node)
+  );
+}
+
 // Parse XML and normalize into list of days + meals
 export function normalizeCanteenData(raw: string | any): CanteenDay[] {
-  try {
-    let data: any = raw;
-    if (typeof raw === 'string') {
-      const parser = new XMLParser({
-        ignoreAttributes: false,
-        attributeNamePrefix: '',
-        trimValues: true,
-      });
-      data = parser.parse(raw);
+  let data: any = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (XMLValidator.validate(trimmed) !== true) {
+      throw new Error('SWFR API Fehler: Ungültiges XML.');
     }
-
-    // Expected structure: plan -> ort -> tagesplan[] -> menue[]
-    const ortList = toArray<any>(data?.plan?.ort);
-    const ortNode =
-      ortList.find((o) => String(o?.id) === String(SWFR_LOCATION)) ||
-      ortList[0];
-    const tagesplaene = toArray<any>(ortNode?.tagesplan);
-
-    const days: CanteenDay[] = [];
-    for (const tp of tagesplaene) {
-      const dateRaw = tp?.datum ?? tp?.date ?? tp?.tag;
-      const date = normalizeDateString(dateRaw) ?? '';
-      const menues = toArray<any>(tp?.menue);
-
-      const meals: CanteenMeal[] = menues
-        .map((m) => xmlMenueToMeal(m))
-        .filter((m): m is CanteenMeal => !!m && !!m.title);
-
-      days.push({ date, meals });
-    }
-    return days;
-  } catch {
-    return [];
+    const parser = new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: '',
+      trimValues: true,
+    });
+    data = parser.parse(trimmed);
   }
+
+  // Expected structure: plan -> ort -> tagesplan[] -> menue[]
+  const plan = data?.plan;
+  if (!isValidContainerNode(plan)) {
+    throw new Error('SWFR API Fehler: Unerwartetes Antwortformat.');
+  }
+  if (plan === '') return [];
+  if ('error' in plan) {
+    throw new Error('SWFR API Fehler: Unerwartetes Antwortformat.');
+  }
+
+  const ortList = toArray<any>(plan.ort);
+  const ortNode =
+    ortList.find((o) => String(o?.id) === String(SWFR_LOCATION)) || ortList[0];
+  if (ortNode == null) return [];
+  if (!isValidContainerNode(ortNode)) {
+    throw new Error('SWFR API Fehler: Unerwartetes Antwortformat.');
+  }
+  if (ortNode === '') return [];
+
+  const tagesplaene = toArray<any>(ortNode.tagesplan);
+
+  const days: CanteenDay[] = [];
+  for (const tp of tagesplaene) {
+    const dateRaw = tp?.datum ?? tp?.date ?? tp?.tag;
+    const date = normalizeDateString(dateRaw) ?? '';
+    const menues = toArray<any>(tp?.menue);
+
+    const meals: CanteenMeal[] = menues
+      .map((m) => xmlMenueToMeal(m))
+      .filter((m): m is CanteenMeal => !!m && !!m.title);
+
+    days.push({ date, meals });
+  }
+  return days;
 }
 
 export function mealsForDate(days: CanteenDay[], date: Date): CanteenMeal[] {
