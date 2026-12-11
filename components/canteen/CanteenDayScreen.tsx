@@ -1,4 +1,5 @@
 import CanteenDayView from '@/components/canteen/CanteenDayView';
+import { useCanteenDays } from '@/context/CanteenDaysContext';
 import { weekdayDates } from '@/lib/canteenService';
 
 // Factory for the canteen day routes. Each (sections) day file is one of these,
@@ -7,7 +8,9 @@ import { weekdayDates } from '@/lib/canteenService';
 // being copy-pasted across five route files.
 export function createCanteenDayScreen(dayIndex: number) {
   function CanteenDayScreen() {
-    const date = weekdayDates(5)[dayIndex];
+    // The canteen layout provides the days; the fallback only matters when a
+    // screen is rendered on its own.
+    const date = (useCanteenDays() ?? weekdayDates(5))[dayIndex];
     return <CanteenDayView date={date} />;
   }
   CanteenDayScreen.displayName = `CanteenDayScreen(${dayIndex})`;
