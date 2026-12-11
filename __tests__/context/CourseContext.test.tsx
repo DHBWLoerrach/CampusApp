@@ -161,6 +161,41 @@ describe('CourseProvider', () => {
     expect(remounted.result.current.previousCourses).toEqual(['WWI24B']);
   });
 
+  it('preserves back-to-back history updates and serializes their storage writes', async () => {
+    mockStore.set(HISTORY_KEY, JSON.stringify(['TIF25A', 'WWI24B', 'WDS25A']));
+    const { result } = await renderLoadedCourseContext();
+
+    let markFirstWriteStarted: () => void = () => {};
+    const firstWriteStarted = new Promise<void>((resolve) => {
+      markFirstWriteStarted = resolve;
+    });
+    let releaseFirstWrite: () => void = () => {};
+    mockSetItem.mockClear();
+    mockSetItem.mockImplementationOnce(async (key: string, value: string) => {
+      markFirstWriteStarted();
+      await new Promise<void>((resolve) => {
+        releaseFirstWrite = resolve;
+      });
+      mockStore.set(key, value);
+    });
+
+    const { removeCourseFromHistory } = result.current;
+    await act(async () => {
+      const pending = Promise.all([
+        removeCourseFromHistory('TIF25A'),
+        removeCourseFromHistory('WWI24B'),
+      ]);
+      await firstWriteStarted;
+      expect(mockSetItem).toHaveBeenCalledTimes(1);
+      releaseFirstWrite();
+      await pending;
+    });
+
+    expect(mockSetItem).toHaveBeenCalledTimes(2);
+    expect(result.current.previousCourses).toEqual(['WDS25A']);
+    expect(JSON.parse(mockStore.get(HISTORY_KEY) ?? '')).toEqual(['WDS25A']);
+  });
+
   it('finishes loading without a course when storage fails', async () => {
     mockGetItem.mockRejectedValue(new Error('storage unavailable'));
 

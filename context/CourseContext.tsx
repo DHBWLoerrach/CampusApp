@@ -2,8 +2,9 @@ import {
   createContext,
   ReactNode,
   useContext,
-  useState,
   useEffect,
+  useRef,
+  useState,
 } from 'react';
 import Storage from 'expo-sqlite/kv-store';
 
@@ -39,6 +40,8 @@ export function CourseProvider({ children }: CourseProviderProps) {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [previousCourses, setPreviousCourses] = useState<string[]>([]);
+  const previousCoursesRef = useRef<string[]>([]);
+  const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   // Load course from storage on mount
   useEffect(() => {
@@ -76,6 +79,7 @@ export function CourseProvider({ children }: CourseProviderProps) {
               if (savedCourseUpper && !upperList.includes(savedCourseUpper)) {
                 upperList.unshift(savedCourseUpper);
               }
+              previousCoursesRef.current = upperList;
               setPreviousCourses(upperList);
               // Persist normalized list if any changes from original
               if (JSON.stringify(rawList) !== JSON.stringify(upperList)) {
@@ -96,22 +100,33 @@ export function CourseProvider({ children }: CourseProviderProps) {
     loadCourse();
   }, []);
 
-  // Helper to persist history list
-  const persistHistory = async (list: string[]) => {
-    try {
-      setPreviousCourses(list);
-      await Storage.setItem(HISTORY_KEY, JSON.stringify(list));
-    } catch (error) {
-      console.warn('Failed to save course history to storage:', error);
-    }
+  // Update history from the latest ref value so back-to-back calls within the
+  // same render do not read a stale closure, then serialize storage writes so
+  // an older write cannot finish after and overwrite a newer one.
+  const updateHistory = (updater: (prev: string[]) => string[]) => {
+    const next = updater(previousCoursesRef.current);
+    previousCoursesRef.current = next;
+    setPreviousCourses(next);
+
+    const write = persistQueueRef.current.then(async () => {
+      try {
+        await Storage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch (error) {
+        console.warn('Failed to save course history to storage:', error);
+      }
+    });
+    persistQueueRef.current = write;
+    return write;
   };
 
   // Add a course to history (most recent first, unique)
   const addCourseToHistory = async (course: string) => {
     const trimmed = course.trim().toUpperCase();
     if (!trimmed) return;
-    const next = [trimmed, ...previousCourses.filter((c) => c !== trimmed)];
-    await persistHistory(next);
+    await updateHistory((prev) => [
+      trimmed,
+      ...prev.filter((c) => c !== trimmed),
+    ]);
   };
 
   // Save course to storage whenever it changes
@@ -133,8 +148,7 @@ export function CourseProvider({ children }: CourseProviderProps) {
 
   const removeCourseFromHistory = async (course: string) => {
     const target = course.toUpperCase();
-    const next = previousCourses.filter((c) => c !== target);
-    await persistHistory(next);
+    await updateHistory((prev) => prev.filter((c) => c !== target));
   };
 
   const courseContextValue: CourseContextType = {

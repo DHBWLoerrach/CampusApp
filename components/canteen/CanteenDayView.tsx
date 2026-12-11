@@ -7,7 +7,6 @@ import {
   View,
   RefreshControl,
   Pressable,
-  useColorScheme,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -32,6 +31,7 @@ import { READABLE_CONTENT } from '@/constants/Layout';
 import OfflineEmptyState from '@/components/ui/OfflineEmptyState';
 import { useRoleContext } from '@/context/RoleContext';
 import type { Role } from '@/constants/Roles';
+import { useColorScheme } from '@/hooks/useColorScheme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 

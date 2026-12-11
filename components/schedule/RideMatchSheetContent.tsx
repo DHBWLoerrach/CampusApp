@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View, StyleSheet, useColorScheme } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { ThemedText } from '@/components/ui/ThemedText';
 import { IconSymbol } from '@/components/ui/IconSymbol';
+import { useColorScheme } from '@/hooks/useColorScheme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import StatusBanner from '@/components/ui/StatusBanner';

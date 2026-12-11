@@ -1,4 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+import { StyleSheet } from 'react-native';
+import { ColorSchemeContext } from '@/context/ColorSchemeContext';
 import RideMatchSheetContent from '@/components/schedule/RideMatchSheetContent';
 
 const mockSetStringAsync = jest.fn();
@@ -85,5 +88,29 @@ describe('RideMatchSheetContent copy action', () => {
 
     expect(await findByText('Kopieren fehlgeschlagen')).toBeTruthy();
     expect(queryByText('Text kopiert')).toBeNull();
+  });
+
+  it('respects the alwaysDark color scheme override on a light OS scheme', async () => {
+    const schemeSpy = jest
+      .spyOn(ReactNative, 'useColorScheme')
+      .mockReturnValue('light');
+
+    try {
+      const { getByLabelText } = await render(
+        <ColorSchemeContext.Provider
+          value={{ alwaysDark: true, setAlwaysDark: () => {}, isReady: true }}
+        >
+          <RideMatchSheetContent myCourse="TIF26A" />
+        </ColorSchemeContext.Provider>
+      );
+
+      expect(
+        StyleSheet.flatten(getByLabelText('Exakt anzeigen').props.style)
+      ).toMatchObject({
+        backgroundColor: 'rgba(255,255,255,0.85)',
+      });
+    } finally {
+      schemeSpy.mockRestore();
+    }
   });
 });

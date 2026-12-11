@@ -5,9 +5,11 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
+import * as ReactNative from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import CanteenDayView from '@/components/canteen/CanteenDayView';
 import { roles, type Role } from '@/constants/Roles';
+import { ColorSchemeContext } from '@/context/ColorSchemeContext';
 import { RoleProvider, useRoleContext } from '@/context/RoleContext';
 import { describeClosure, type ClosureInfo } from '@/lib/canteenClosures';
 import { normalizeCanteenData } from '@/lib/canteenService';
@@ -359,5 +361,35 @@ describe('CanteenDayView', () => {
     await renderView({ date: new Date(2026, 10, 4) });
 
     expect(await screen.findByText('Kein Speiseplan gefunden.')).toBeTruthy();
+  });
+
+  it('respects the alwaysDark color scheme override on a light OS scheme', async () => {
+    const schemeSpy = jest
+      .spyOn(ReactNative, 'useColorScheme')
+      .mockReturnValue('light');
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+
+    try {
+      await render(
+        <ColorSchemeContext.Provider
+          value={{ alwaysDark: true, setAlwaysDark: () => {}, isReady: true }}
+        >
+          <QueryClientProvider client={queryClient}>
+            <RoleProvider>
+              <CanteenDayView date={DAY} />
+            </RoleProvider>
+          </QueryClientProvider>
+        </ColorSchemeContext.Provider>
+      );
+
+      const veganText = await screen.findByText('Vegan');
+      expect(StyleSheet.flatten(veganText.parent?.props.style)).toMatchObject({
+        backgroundColor: 'rgba(46, 125, 50, 0.30)',
+      });
+    } finally {
+      schemeSpy.mockRestore();
+    }
   });
 });
