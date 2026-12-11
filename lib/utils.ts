@@ -1,19 +1,35 @@
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { dhbwRed } from '@/constants/Colors';
 
-export const openLink = async (url: string) => {
+export const openLink = async (url: string): Promise<void> => {
   if (!url) return;
+  const trimmed = url.trim();
+  if (!trimmed) return;
 
-  if (url.startsWith('http')) {
-    await WebBrowser.openBrowserAsync(url, {
-      presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET, //iOS
-      controlsColor: dhbwRed, // iOS
-      createTask: false, // Android
-      showTitle: false, // Android
-    });
-  } else {
-    await Linking.openURL(url);
+  // Normalize scheme to lowercase (RFC 3986); native handlers on iOS/Android
+  // match schemes like "https" or "mailto" case-sensitively.
+  const normalized = trimmed.replace(/^[a-z][a-z0-9+.-]*:/i, (scheme) =>
+    scheme.toLowerCase()
+  );
+
+  try {
+    if (/^https?:\/\//.test(normalized)) {
+      await WebBrowser.openBrowserAsync(normalized, {
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET, // iOS
+        controlsColor: dhbwRed, // iOS
+        createTask: false, // Android
+        showTitle: false, // Android
+      });
+    } else {
+      await Linking.openURL(normalized);
+    }
+  } catch (error) {
+    console.warn('Failed to open link:', normalized, error);
+    Alert.alert(
+      'Link konnte nicht geöffnet werden',
+      'Dieser Link konnte auf diesem Gerät nicht geöffnet werden.'
+    );
   }
 };
 

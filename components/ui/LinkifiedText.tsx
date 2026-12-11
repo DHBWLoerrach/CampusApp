@@ -1,11 +1,11 @@
 import React, { memo } from 'react';
 import {
-  Linking,
   Text,
   type TextProps,
   type StyleProp,
   type TextStyle,
 } from 'react-native';
+import { openLink } from '@/lib/utils';
 
 interface LinkifiedTextProps extends Omit<TextProps, 'children'> {
   value?: string | null;
@@ -29,10 +29,6 @@ const trimTrailingPunctuation = (url: string) => {
   return url.replace(/[\.,;:!?\)\]\}]+$/g, '');
 };
 
-const openLink = (url: string) => {
-  Linking.openURL(url);
-};
-
 const LinkifiedText: React.FC<LinkifiedTextProps> = memo(
   ({ value, style, linkStyle, numberOfLines, fullUrl }) => {
     if (!value) {
@@ -54,7 +50,9 @@ const LinkifiedText: React.FC<LinkifiedTextProps> = memo(
             <Text
               key={`u-${index}`}
               style={[{ textDecorationLine: 'underline' }, linkStyle]}
-              onPress={() => openLink(cleanUrl)}
+              onPress={() => {
+                void openLink(cleanUrl);
+              }}
               suppressHighlighting
               accessibilityRole="link"
               accessibilityHint="Öffnet den Link in einem Browser"
