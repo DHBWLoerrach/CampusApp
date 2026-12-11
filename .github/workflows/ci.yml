@@ -30,6 +30,11 @@ jobs:
       - name: Format
         run: npm run check:format
 
+      # Typed routes live in the git-ignored .expo/types and expo-env.d.ts.
+      # Without them every route string type-checks, so generate them first.
+      - name: Generate Expo Router types
+        run: npx expo customize tsconfig.json
+
       - name: Typecheck
         run: npx tsc --noEmit
 
