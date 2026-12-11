@@ -121,7 +121,8 @@ export default function CanteenDayView({ date }: { date: Date }) {
   const iconColor = useThemeColor({}, 'icon');
   const isDark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
-  const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({});
+  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
+  const dateKey = format(safeDate, 'yyyy-MM-dd');
   const showNfcHeader = ['android', 'ios'].includes(Platform.OS);
   const { isOffline, isReady } = useOnlineStatus();
 
@@ -237,7 +238,8 @@ export default function CanteenDayView({ date }: { date: Date }) {
             );
             const showAdditionalInfoChip =
               !!m.additionalInfo && !/vegan|vegetar/i.test(m.additionalInfo);
-            const isExpanded = !!expandedMap[idx];
+            const expandedKey = `${dateKey}:${idx}`;
+            const isExpanded = !!expandedMap[expandedKey];
             return (
               <ThemedView
                 key={idx}
@@ -320,7 +322,7 @@ export default function CanteenDayView({ date }: { date: Date }) {
                       onPress={() =>
                         setExpandedMap((prev) => ({
                           ...prev,
-                          [idx]: !prev[idx],
+                          [expandedKey]: !prev[expandedKey],
                         }))
                       }
                       accessibilityRole="button"

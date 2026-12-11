@@ -170,6 +170,56 @@ describe('CanteenDayView', () => {
     expect(screen.queryByText('Alkohol · Se: Sellerie,Sn: Senf')).toBeNull();
   });
 
+  it('starts collapsed on a new day after another day was expanded', async () => {
+    const twoDayXml = [
+      '<plan>',
+      '  <ort id="677">',
+      '    <tagesplan datum="03.11.2026">',
+      '      <menue art="Essen 1">',
+      '        <name>Linsencurry</name>',
+      '        <allergene>Se: Sellerie</allergene>',
+      '      </menue>',
+      '    </tagesplan>',
+      '    <tagesplan datum="04.11.2026">',
+      '      <menue art="Essen 1">',
+      '        <name>Gemüseauflauf</name>',
+      '        <allergene>ML: Milch</allergene>',
+      '      </menue>',
+      '    </tagesplan>',
+      '  </ort>',
+      '</plan>',
+    ].join('\n');
+    mockFetchCanteenRaw.mockResolvedValue(twoDayXml);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+
+    const { rerender } = await render(
+      <QueryClientProvider client={queryClient}>
+        <RoleProvider>
+          <CanteenDayView date={DAY} />
+        </RoleProvider>
+      </QueryClientProvider>
+    );
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Allergene und Zusätze anzeigen',
+      })
+    );
+    expect(screen.getByText('Se: Sellerie')).toBeTruthy();
+
+    await rerender(
+      <QueryClientProvider client={queryClient}>
+        <RoleProvider>
+          <CanteenDayView date={new Date(2026, 10, 4)} />
+        </RoleProvider>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText('Gemüseauflauf')).toBeTruthy();
+    expect(screen.queryByText('ML: Milch')).toBeNull();
+  });
+
   it('shows a loading state while the menu is fetched', async () => {
     mockFetchCanteenRaw.mockReturnValue(new Promise(() => {}));
 
