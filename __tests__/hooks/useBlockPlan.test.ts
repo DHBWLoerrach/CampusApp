@@ -154,6 +154,9 @@ describe('useBlockPlan', () => {
 
   describe('retry policy', () => {
     function retry(failureCount: number, error: Error): boolean {
+      // useQuery is mocked, so the hook runs as a plain function here only to
+      // capture the options it passes to useQuery.
+      // eslint-disable-next-line react-hooks/rules-of-hooks
       useBlockPlan('TIF26A');
       return lastQueryOptions().retry(failureCount, error);
     }

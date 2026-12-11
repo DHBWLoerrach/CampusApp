@@ -7,7 +7,7 @@
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "lint": "expo lint",
+    "lint": "eslint .",
     "test": "jest",
     "test:watch": "jest --watchAll",
     "test:ics": "node ./scripts/parse-ics.ts",

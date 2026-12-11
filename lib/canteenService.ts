@@ -68,7 +68,7 @@ export function normalizeCanteenData(raw: string | any): CanteenDay[] {
       days.push({ date, meals });
     }
     return days;
-  } catch (e) {
+  } catch {
     return [];
   }
 }

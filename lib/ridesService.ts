@@ -53,7 +53,6 @@ export async function fetchMatchIndexFromRemote(
  */
 export function loadLocalMatchIndex(): MatchIndex | null {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const data = require('../scripts/courses-rides.json');
     return data as MatchIndex;
   } catch {

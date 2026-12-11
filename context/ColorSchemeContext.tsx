@@ -21,7 +21,6 @@ type ColorSchemeContextValue = {
 
 const defaultValue: ColorSchemeContextValue = {
   alwaysDark: false,
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   setAlwaysDark: () => {},
   isReady: false,
 };
@@ -44,7 +43,7 @@ export function ColorSchemeProvider({ children }: { children: ReactNode }) {
         if (raw != null) {
           setAlwaysDarkState(raw === '1');
         }
-      } catch (e) {
+      } catch {
         // Ignore storage errors and use default
       } finally {
         setIsReady(true);

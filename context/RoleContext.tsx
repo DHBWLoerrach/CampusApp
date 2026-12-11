@@ -45,7 +45,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         if (raw) {
           setSelectedRoleState(raw as Role);
         }
-      } catch (e) {
+      } catch {
         // Ignore storage errors and start without role
       } finally {
         setRoleReady(true);
@@ -60,7 +60,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         if (raw != null) {
           setAcceptedTermsState(raw === '1');
         }
-      } catch (e) {
+      } catch {
         // Ignore storage errors and use default false
       } finally {
         setTermsReady(true);
@@ -76,7 +76,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       } else {
         await Storage.removeItem(ROLE_KEY);
       }
-    } catch (e) {
+    } catch {
       // Ignore persistence errors
     }
   };
@@ -89,7 +89,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       } else {
         await Storage.removeItem(TERMS_KEY);
       }
-    } catch (e) {
+    } catch {
       // Ignore persistence errors
     }
   };

@@ -42,7 +42,8 @@ jest.mock('expo-router/js-top-tabs', () => {
     </View>
   );
 
-  Navigator.Screen = ({ name, listeners }: any) => {
+  // Named so the hooks lint rule recognizes it as a component.
+  Navigator.Screen = function MockScreen({ name, listeners }: any) {
     React.useEffect(() => {
       if (name === mockFirstFocusedSubTab) listeners?.focus?.();
       // Only the first focus matters here.

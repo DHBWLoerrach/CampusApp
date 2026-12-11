@@ -1,17 +1,19 @@
-const mockGetItem = jest.fn();
-const mockSetItem = jest.fn();
-
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: (...args: unknown[]) => mockGetItem(...args),
-  setItem: (...args: unknown[]) => mockSetItem(...args),
-}));
-
 import {
   dismissCodeCompanionPromo,
   getCodeCompanionPromoDismissed,
   isCodeCompanionEligibleCourse,
 } from '@/lib/codeCompanionPromo';
 import { CODE_COMPANION_PROMO_DISMISSED_KEY } from '@/constants/StorageKeys';
+
+const mockGetItem = jest.fn();
+const mockSetItem = jest.fn();
+
+// babel-jest hoists jest.mock above the imports, so the module under test
+// still sees the mocked storage.
+jest.mock('expo-sqlite/kv-store', () => ({
+  getItem: (...args: unknown[]) => mockGetItem(...args),
+  setItem: (...args: unknown[]) => mockSetItem(...args),
+}));
 
 describe('codeCompanionPromo', () => {
   beforeEach(() => {
