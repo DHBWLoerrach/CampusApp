@@ -98,7 +98,8 @@ export default function NfcSheetScreen() {
         <>
           <ActivityIndicator size="large" color={tintColor} />
           <Text style={[styles.text, { color: textColor }]}>
-            Halte deine CampusCard an das Gerät…
+            Halte deine CampusCard an die Rückseite deines Handys. Falls sie
+            nicht erkannt wird, probiere eine andere Stelle am Gerät.
           </Text>
         </>
       ) : (
