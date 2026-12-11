@@ -206,7 +206,7 @@ const ALLERGEN_BY_LABEL: [RegExp, AllergenGroup | null][] = [
   // together with "Brei" and a bare "frei".
   [/h(ü|ue)hnerei/, 'Ei'],
   [
-    /[a-zäöüß]*(?:[eo]rei|brei)(?:en)?(?![a-zäöüß])|(?:^|[^a-zäöüß])freie?(?![a-zäöüß])/,
+    /[a-zäöüß]*(?:[eo]rei|brei)(?:en)?(?![a-zäöüß])|(?:^|[^a-zäöüß])frei(?:e[mnrs]?)?(?![a-zäöüß])/,
     null,
   ],
   [/ei(ern?)?(?![a-zäöüß])|eigelb|eiklar/, 'Ei'],
@@ -221,11 +221,20 @@ const ALLERGEN_BY_LABEL: [RegExp, AllergenGroup | null][] = [
   [/sulfit|sulfid|schwefel/, 'Sulfite'],
 ];
 
-// A free-from claim names an allergen that is absent: "glutenfrei",
-// "Gluten frei", "Gluten-frei", "laktosefreie", "frei von Nüssen". A word that
-// merely starts with "frei" ("Freilandeier") is no claim.
-const FREE_FROM_CLAIM =
-  /frei\s+von\s+[a-zäöüß]+|[a-zäöüß]+[\s-]*frei(e[mnrs]?)?(?![a-zäöüß])/g;
+// Free-from claims name an allergen or ingredient that is absent:
+// "frei von Nüssen", "glutenfrei", "Gluten frei", "Gluten-frei", "laktosefreie".
+// "frei von ..." must be removed first; otherwise "<word> frei von <other>"
+// would match "<word> frei" at the earlier word and drop the wrong one.
+// A word that merely starts with "frei" ("Freilandeier") is no claim.
+const FREE_OF_CLAIM = /(?:^|[^a-zäöüß])frei\s+von\s+[a-zäöüß]+/g;
+const FREE_SUFFIX_CLAIM = /[a-zäöüß]+[\s-]*frei(?:e[mnrs]?)?(?![a-zäöüß])/g;
+
+function stripFreeFromClaims(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(FREE_OF_CLAIM, ' ')
+    .replace(FREE_SUFFIX_CLAIM, ' ');
+}
 
 function allergenGroupsForEntry(entry: string): AllergenGroup[] {
   const match = /^([A-Za-z]{1,4})\s*:\s*(.*)$/.exec(entry);
@@ -239,9 +248,7 @@ function allergenGroupsForEntry(entry: string): AllergenGroup[] {
   }
   // A "-frei" claim says that allergen is absent, so drop it before matching
   // the rest of the label: "Milch (laktosefrei)" still contains milk.
-  let label = (match ? match[2] : entry)
-    .toLowerCase()
-    .replace(FREE_FROM_CLAIM, ' ');
+  let label = stripFreeFromClaims(match ? match[2] : entry);
   const groups: AllergenGroup[] = [];
   for (const [re, group] of ALLERGEN_BY_LABEL) {
     if (!re.test(label)) continue;
@@ -268,7 +275,7 @@ export function summarizeAllergensAndLabels(
 
   // Essential non-allergen notices to surface briefly
   const extras: string[] = [];
-  if (/alkohol/i.test(`${labels ?? ''} ${allergens ?? ''}`))
+  if (/alkohol/.test(stripFreeFromClaims(`${labels ?? ''} ${allergens ?? ''}`)))
     extras.push('Alkohol');
 
   const parts = [allergensShort, extras.join(', ')].filter(Boolean);

@@ -32,6 +32,13 @@ describe('summarizeAllergensAndLabels', () => {
     expect(summary).toBe('Alkohol');
   });
 
+  it.each(['alkoholfrei', 'alkoholfreies Bier', 'frei von Alkohol'])(
+    'does not surface alcohol for "%s"',
+    (label) => {
+      expect(summarizeAllergensAndLabels(label, '')).toBeUndefined();
+    }
+  );
+
   it('returns undefined when nothing relevant is found', () => {
     expect(summarizeAllergensAndLabels('', '')).toBeUndefined();
   });
@@ -115,12 +122,16 @@ describe('summarizeAllergensAndLabels', () => {
       expect(summarizeAllergensAndLabels('', entry)).toBe('Ei');
     });
 
-    it.each(['Bäckerei', 'Konditorei', 'Kartoffelbrei', 'frei'])(
-      'does not mistake "%s" for egg',
-      (entry) => {
-        expect(summarizeAllergensAndLabels('', entry)).toBeUndefined();
-      }
-    );
+    it.each([
+      'Bäckerei',
+      'Konditorei',
+      'Kartoffelbrei',
+      'frei',
+      'freier',
+      'freier Auslauf',
+    ])('does not mistake "%s" for egg', (entry) => {
+      expect(summarizeAllergensAndLabels('', entry)).toBeUndefined();
+    });
 
     it.each(['glutenfrei', 'Gluten frei', 'Gluten-frei', 'frei von Nüssen'])(
       'ignores the free-from claim "%s"',
@@ -135,6 +146,12 @@ describe('summarizeAllergensAndLabels', () => {
       );
       expect(summarizeAllergensAndLabels('', 'Milch (Laktose frei)')).toBe(
         'Milch'
+      );
+      expect(summarizeAllergensAndLabels('', 'Soja frei von Gentechnik')).toBe(
+        'Soja'
+      );
+      expect(summarizeAllergensAndLabels('', 'Weizen frei von Erdnüssen')).toBe(
+        'Gluten'
       );
     });
   });
