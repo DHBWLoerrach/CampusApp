@@ -147,51 +147,131 @@ export function priceForRole(
   return null;
 }
 
+// The 14 major allergen groups (EU regulation 1169/2011), in display order.
+const ALLERGEN_GROUPS = [
+  'Gluten',
+  'Milch',
+  'Ei',
+  'Soja',
+  'Erdnuss',
+  'Schalenfrüchte',
+  'Fisch',
+  'Krebstiere',
+  'Sellerie',
+  'Senf',
+  'Sesam',
+  'Lupine',
+  'Sulfite',
+  'Weichtiere',
+] as const;
+
+type AllergenGroup = (typeof ALLERGEN_GROUPS)[number];
+
+// SWFR lists allergens as "Code: Label" entries, e.g. "GlW: Weizen,Ei: Eier".
+// SWFR publishes no complete code list, so these are the codes seen in its
+// data. Any other code falls back to its label below.
+const ALLERGEN_BY_CODE: Record<string, AllergenGroup> = {
+  Gl: 'Gluten', // also the prefix of the cereal codes GlW, GlG, GlR, GlH, GlD
+  ML: 'Milch',
+  Ei: 'Ei',
+  So: 'Soja',
+  Nu: 'Schalenfrüchte',
+  Fi: 'Fisch',
+  Kr: 'Krebstiere',
+  Se: 'Sellerie',
+  Sn: 'Senf',
+  Sa: 'Sesam',
+  Lu: 'Lupine',
+  Sf: 'Sulfite',
+  We: 'Weichtiere',
+};
+
+// Label fallback for entries without a known code. One entry may name several
+// allergens ("Milch und Eier"), so every rule is tried. A match is removed from
+// the label before the next rule runs, which makes the order matter where one
+// name contains another: peanuts before tree nuts ("Erdnuss" contains "nuss"),
+// molluscs before fish ("Tintenfisch"). A rule without a group only removes
+// words that would otherwise be mistaken for the next rule.
+const ALLERGEN_BY_LABEL: [RegExp, AllergenGroup | null][] = [
+  [/erdn(u|ü)ss/, 'Erdnuss'],
+  [
+    /schalenfr(u|ü)cht|n(u|ü)ss|mandel|cashew|pistazie|macadamia|pekan/,
+    'Schalenfrüchte',
+  ],
+  [/gluten|weizen|roggen|gerste|dinkel|hafer|kamut/, 'Gluten'],
+  [/milch|laktose/, 'Milch'],
+  // Egg: any word ending in "ei" or "eier" ("Vollei", "Freilandeier"), except
+  // words that only end like one. "Hühnerei" goes first because it shares the
+  // "-erei" ending of "Bäckerei" and "Konditorei", which are dropped next,
+  // together with "Brei" and a bare "frei".
+  [/h(ü|ue)hnerei/, 'Ei'],
+  [
+    /[a-zäöüß]*(?:[eo]rei|brei)(?:en)?(?![a-zäöüß])|(?:^|[^a-zäöüß])freie?(?![a-zäöüß])/,
+    null,
+  ],
+  [/ei(ern?)?(?![a-zäöüß])|eigelb|eiklar/, 'Ei'],
+  [/soja/, 'Soja'],
+  [/weichtier|muschel|tintenfisch|kalmar|oktopus|schnecke/, 'Weichtiere'],
+  [/fisch/, 'Fisch'],
+  [/krebs|garnele|krabbe|hummer|languste/, 'Krebstiere'],
+  [/sellerie/, 'Sellerie'],
+  [/senf/, 'Senf'],
+  [/sesam/, 'Sesam'],
+  [/lupine/, 'Lupine'],
+  [/sulfit|sulfid|schwefel/, 'Sulfite'],
+];
+
+// A free-from claim names an allergen that is absent: "glutenfrei",
+// "Gluten frei", "Gluten-frei", "laktosefreie", "frei von Nüssen". A word that
+// merely starts with "frei" ("Freilandeier") is no claim.
+const FREE_FROM_CLAIM =
+  /frei\s+von\s+[a-zäöüß]+|[a-zäöüß]+[\s-]*frei(e[mnrs]?)?(?![a-zäöüß])/g;
+
+function allergenGroupsForEntry(entry: string): AllergenGroup[] {
+  const match = /^([A-Za-z]{1,4})\s*:\s*(.*)$/.exec(entry);
+  const code = match?.[1];
+  if (code) {
+    // A known code states that the allergen is present, whatever the label
+    // adds ("ML: Milch (laktosefrei)").
+    const byCode =
+      ALLERGEN_BY_CODE[code] ?? (code.startsWith('Gl') ? 'Gluten' : undefined);
+    if (byCode) return [byCode];
+  }
+  // A "-frei" claim says that allergen is absent, so drop it before matching
+  // the rest of the label: "Milch (laktosefrei)" still contains milk.
+  let label = (match ? match[2] : entry)
+    .toLowerCase()
+    .replace(FREE_FROM_CLAIM, ' ');
+  const groups: AllergenGroup[] = [];
+  for (const [re, group] of ALLERGEN_BY_LABEL) {
+    if (!re.test(label)) continue;
+    if (group) groups.push(group);
+    label = label.replace(new RegExp(re.source, 'g'), ' ');
+  }
+  return groups;
+}
+
 // Build a short, single-line summary of key allergens and essential labels
 // Example output: "Gluten, Milch, Ei · Alkohol"
 export function summarizeAllergensAndLabels(
   labels?: string,
   allergens?: string
 ): string | undefined {
-  const src = `${labels ?? ''} ${allergens ?? ''}`.toLowerCase().trim();
-  if (!src) return undefined;
-
-  // Strip "-frei" claims (e.g. "glutenfrei", "laktosefreie") so a "free-from"
-  // note for one allergen does not hide unrelated allergens that are present.
-  const cleaned = src.replace(/[a-zäöüß]+\s*frei[a-zäöüß]*/gi, ' ');
-
-  // Helper to test presence on the cleaned text
-  const has = (re: RegExp) => re.test(cleaned);
-
-  const foundAllergens: string[] = [];
-  // Group gluten-related cereals under "Gluten"
-  if (has(/gluten|weizen|roggen|gerste|dinkel|hafer/))
-    foundAllergens.push('Gluten');
-  if (has(/milch|laktose/)) foundAllergens.push('Milch');
-  if (has(/ei(er)?\b/)) foundAllergens.push('Ei');
-  if (has(/soja/)) foundAllergens.push('Soja');
-  if (has(/erdnuss/)) foundAllergens.push('Erdnuss');
-  if (has(/nuss|haselnuss|walnuss|cashew|mandel|pistazie/))
-    foundAllergens.push('Schalenfrüchte');
-  if (has(/fisch\b/)) foundAllergens.push('Fisch');
-  if (has(/krebstier|garnelen|krabben|hummer/))
-    foundAllergens.push('Krebstiere');
-  if (has(/sellerie/)) foundAllergens.push('Sellerie');
-  if (has(/senf\b/)) foundAllergens.push('Senf');
-  if (has(/sesam/)) foundAllergens.push('Sesam');
-  if (has(/lupine/)) foundAllergens.push('Lupine');
-  if (has(/sulf(it|id)|schwefeldioxid/)) foundAllergens.push('Sulfite');
-  if (has(/weichtier|muschel|tintenfisch/)) foundAllergens.push('Weichtiere');
+  // Allergens come only from the allergen list: the labels hold meat types,
+  // additives and notes such as "aus nachhaltigem Fischfang", which must not
+  // turn into allergens.
+  const found = new Set<AllergenGroup>();
+  for (const entry of (allergens ?? '').split(',')) {
+    for (const group of allergenGroupsForEntry(entry.trim())) found.add(group);
+  }
+  const allergensShort = ALLERGEN_GROUPS.filter((g) => found.has(g)).join(', ');
 
   // Essential non-allergen notices to surface briefly
   const extras: string[] = [];
-  if (/alkohol/.test(src)) extras.push('Alkohol');
+  if (/alkohol/i.test(`${labels ?? ''} ${allergens ?? ''}`))
+    extras.push('Alkohol');
 
-  // De-duplicate while preserving order
-  const uniq = (arr: string[]) => Array.from(new Set(arr));
-  const allergensShort = uniq(foundAllergens).join(', ');
-  const extrasShort = uniq(extras).join(', ');
-  const parts = [allergensShort, extrasShort].filter(Boolean);
+  const parts = [allergensShort, extras.join(', ')].filter(Boolean);
   return parts.length ? parts.join(' · ') : undefined;
 }
 

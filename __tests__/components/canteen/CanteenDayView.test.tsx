@@ -66,7 +66,7 @@ const MENU_XML = [
   '        <name>Linsencurry mit Reis</name>',
   '        <nameMitUmbruch>Linsencurry&lt;br&gt;mit Reis</nameMitUmbruch>',
   '        <kennzeichnungen>Alkohol</kennzeichnungen>',
-  '        <allergene>Se: Sellerie,Sf: Senf</allergene>',
+  '        <allergene>Se: Sellerie,Sn: Senf</allergene>',
   '        <preis>',
   '          <studierende>3,50€</studierende>',
   '          <angestellte>5,00€</angestellte>',
@@ -147,20 +147,27 @@ describe('CanteenDayView', () => {
     expect(screen.queryByLabelText('Preis: 6,20 €')).toBeNull();
   });
 
+  it('summarizes allergens and labels in the collapsed header', async () => {
+    await renderView();
+    expect(
+      await screen.findByText('Allergene & Zusätze: Sellerie, Senf · Alkohol')
+    ).toBeTruthy();
+  });
+
   it('expands and collapses allergens and labels', async () => {
     await renderView();
     const toggle = await screen.findByRole('button', {
       name: 'Allergene und Zusätze anzeigen',
     });
-    expect(screen.queryByText('Alkohol · Se: Sellerie,Sf: Senf')).toBeNull();
+    expect(screen.queryByText('Alkohol · Se: Sellerie,Sn: Senf')).toBeNull();
 
     await fireEvent.press(toggle);
 
-    expect(screen.getByText('Alkohol · Se: Sellerie,Sf: Senf')).toBeTruthy();
+    expect(screen.getByText('Alkohol · Se: Sellerie,Sn: Senf')).toBeTruthy();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Allergene und Zusätze ausblenden' })
     );
-    expect(screen.queryByText('Alkohol · Se: Sellerie,Sf: Senf')).toBeNull();
+    expect(screen.queryByText('Alkohol · Se: Sellerie,Sn: Senf')).toBeNull();
   });
 
   it('shows a loading state while the menu is fetched', async () => {

@@ -35,6 +35,109 @@ describe('summarizeAllergensAndLabels', () => {
   it('returns undefined when nothing relevant is found', () => {
     expect(summarizeAllergensAndLabels('', '')).toBeUndefined();
   });
+
+  describe('SWFR "Code: Label" entries', () => {
+    it('summarizes a real SWFR allergen list in a fixed order', () => {
+      const summary = summarizeAllergensAndLabels(
+        'alc: mit Alkohol, nF: aus nachhaltigem Fischfang, 4: mit Farbstoff',
+        'GlW: Weizen,ML: Milch/Laktose,Se: Sellerie,Sf: Schwefeldioxid/Sulfite,Sn: Senf,Gl: GLUTENHALTIGES Getreide,Fi: Fisch,Ei: Eier'
+      );
+      expect(summary).toBe(
+        'Gluten, Milch, Ei, Fisch, Sellerie, Senf, Sulfite · Alkohol'
+      );
+    });
+
+    it('recognizes the tree nut group code on its own', () => {
+      expect(summarizeAllergensAndLabels('', 'Nu: SCHALENFRÜCHTE/Nüsse')).toBe(
+        'Schalenfrüchte'
+      );
+    });
+
+    it('classifies unknown codes by their label', () => {
+      expect(summarizeAllergensAndLabels('', 'NH: Haselnüsse')).toBe(
+        'Schalenfrüchte'
+      );
+      expect(summarizeAllergensAndLabels('', 'Xy: Hühnerei')).toBe('Ei');
+    });
+
+    it('lists peanuts only as peanuts, not as tree nuts', () => {
+      expect(summarizeAllergensAndLabels('', 'Er: Erdnüsse')).toBe('Erdnuss');
+      expect(summarizeAllergensAndLabels('', 'Erdnuss')).toBe('Erdnuss');
+      expect(summarizeAllergensAndLabels('', 'Erdnussöl, Walnuss')).toBe(
+        'Erdnuss, Schalenfrüchte'
+      );
+    });
+
+    it('lists squid as a mollusc, not as fish', () => {
+      expect(summarizeAllergensAndLabels('', 'Tintenfisch')).toBe('Weichtiere');
+      expect(summarizeAllergensAndLabels('', 'Fische')).toBe('Fisch');
+    });
+
+    it('does not derive allergens from the labels field', () => {
+      expect(
+        summarizeAllergensAndLabels('nF: aus nachhaltigem Fischfang', '')
+      ).toBeUndefined();
+      expect(summarizeAllergensAndLabels('aus der Bäckerei', '')).toBe(
+        undefined
+      );
+    });
+
+    it('trusts a known code even when its label mentions "frei"', () => {
+      expect(
+        summarizeAllergensAndLabels(
+          '',
+          'Ei: Freilandeier,ML: Milch (laktosefrei)'
+        )
+      ).toBe('Milch, Ei');
+    });
+  });
+
+  describe('free-text entries', () => {
+    it('lists every allergen named in one entry', () => {
+      expect(summarizeAllergensAndLabels('', 'Milch und Eier')).toBe(
+        'Milch, Ei'
+      );
+      expect(summarizeAllergensAndLabels('', 'Erdnüsse und Haselnüsse')).toBe(
+        'Erdnuss, Schalenfrüchte'
+      );
+    });
+
+    it.each([
+      'Ei',
+      'Eier',
+      'Vollei',
+      'Hühnerei',
+      'Wachtelei',
+      'Flüssigei',
+      'Freilandeier',
+      'Eigelb',
+    ])('recognizes "%s" as egg', (entry) => {
+      expect(summarizeAllergensAndLabels('', entry)).toBe('Ei');
+    });
+
+    it.each(['Bäckerei', 'Konditorei', 'Kartoffelbrei', 'frei'])(
+      'does not mistake "%s" for egg',
+      (entry) => {
+        expect(summarizeAllergensAndLabels('', entry)).toBeUndefined();
+      }
+    );
+
+    it.each(['glutenfrei', 'Gluten frei', 'Gluten-frei', 'frei von Nüssen'])(
+      'ignores the free-from claim "%s"',
+      (entry) => {
+        expect(summarizeAllergensAndLabels('', entry)).toBeUndefined();
+      }
+    );
+
+    it('keeps the rest of an entry with a free-from claim', () => {
+      expect(summarizeAllergensAndLabels('', 'Milch (laktosefrei)')).toBe(
+        'Milch'
+      );
+      expect(summarizeAllergensAndLabels('', 'Milch (Laktose frei)')).toBe(
+        'Milch'
+      );
+    });
+  });
 });
 
 describe('normalizeCanteenData', () => {
