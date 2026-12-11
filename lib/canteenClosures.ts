@@ -21,6 +21,9 @@ export type CanteenClosure = {
 };
 
 // One entry per closure, ranges must not overlap. Order does not matter.
+// Source: SWFR publishes the holiday closures ("Ferienzeiten") as a PDF that is
+// replaced every few months; this page always links the current one (see the
+// "Mensa Lörrach" row): https://www.swfr.de/essen/mensen-cafes-speiseplaene/ferienzeiten
 export const CANTEEN_CLOSURES: CanteenClosure[] = [
   {
     from: '2026-08-03',
@@ -31,12 +34,13 @@ export const CANTEEN_CLOSURES: CanteenClosure[] = [
   },
   // Winter closure: the canteen shuts completely, so no `note` about staying
   // for a break, and the reopening line reads "Wieder geöffnet ab".
-  // {
-  //   from: '2026-12-21',
-  //   through: '2027-01-06',
-  //   title: 'Weihnachtspause',
-  //   scope: 'building',
-  // },
+  // SWFR Ferienzeiten 2027 (as of 04.12.2026): Wed 23.12.2026 – Wed 06.01.2027.
+  {
+    from: '2026-12-23',
+    through: '2027-01-06',
+    title: 'Weihnachtspause',
+    scope: 'building',
+  },
 ];
 
 export type ClosureInfo = {
