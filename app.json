@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Campus LO",
+    "name": "Campus LÖ",
     "slug": "CampusApp",
     "version": "3.2.1",
     "orientation": "portrait",
@@ -52,12 +52,6 @@
       "@react-native-vector-icons/material-icons",
       "@react-native-vector-icons/material-design-icons",
       "expo-status-bar",
-      [
-        "./plugins/withNativeDisplayName",
-        {
-          "displayName": "Campus LÖ"
-        }
-      ],
       [
         "expo-build-properties",
         {
