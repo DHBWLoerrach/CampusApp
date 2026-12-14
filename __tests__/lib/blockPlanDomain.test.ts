@@ -198,12 +198,12 @@ describe('course code normalization', () => {
   it('uppercases the course and strips the OWA mailbox suffix', () => {
     expect(toBlockPlanCourseCode('tif26a')).toBe('TIF26A');
     expect(toBlockPlanCourseCode('WWI25A-AM')).toBe('WWI25A');
-    expect(toBlockPlanCourseCode(' wwi25b-am ')).toBe('WWI25B');
+    expect(toBlockPlanCourseCode(' wwi25a-am ')).toBe('WWI25A');
   });
 
   it('keeps course codes without an alias entry unchanged apart from case', () => {
-    // WWI26 courses have plain mailboxes, so their aliases were removed.
-    expect(toBlockPlanCourseCode('wwi26b-am')).toBe('WWI26B-AM');
+    // Only WWI25A has an "-am" mailbox; every other course uses its plain code.
+    expect(toBlockPlanCourseCode('wwi25b-am')).toBe('WWI25B-AM');
     expect(toBlockPlanCourseCode(' wwi26b ')).toBe('WWI26B');
   });
 });

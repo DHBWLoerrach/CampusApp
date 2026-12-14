@@ -1,5 +1,4 @@
 import Storage from 'expo-sqlite/kv-store';
-import { resolveCourseAlias } from '@/constants/CourseAliases';
 import { CODE_COMPANION_PROMO_DISMISSED_KEY } from '@/constants/StorageKeys';
 
 const CODE_COMPANION_ELIGIBLE_PREFIXES = ['TIF', 'WDS', 'WWI'] as const;
@@ -22,9 +21,9 @@ export function isCodeCompanionEligibleCourse(
     return false;
   }
 
-  const canonicalCourse = resolveCourseAlias(course).trim().toUpperCase();
+  const normalizedCourse = course.trim().toUpperCase();
   return CODE_COMPANION_ELIGIBLE_PREFIXES.some((prefix) =>
-    canonicalCourse.startsWith(prefix)
+    normalizedCourse.startsWith(prefix)
   );
 }
 
