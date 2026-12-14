@@ -339,10 +339,6 @@ function toArray<T = any>(v: any): T[] {
   return Array.isArray(v) ? (v as T[]) : [v as T];
 }
 
-export function dateFromOffset(offset: number): Date {
-  return addDays(new Date(), offset);
-}
-
 export function isWeekend(d: Date): boolean {
   const day = d.getDay(); // 0=Sun, 6=Sat
   return day === 0 || day === 6;
@@ -365,8 +361,4 @@ export function weekdayDates(count = 5, from: Date = new Date()): Date[] {
     d = next;
   }
   return dates;
-}
-
-export function isSameCalendarDay(a: Date, b: Date): boolean {
-  return format(a, 'yyyy-MM-dd') === format(b, 'yyyy-MM-dd');
 }

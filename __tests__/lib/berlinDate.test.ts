@@ -1,5 +1,6 @@
 import {
-  berlinMidnight,
+  berlinMidnightForDay,
+  calendarDayNumber,
   inclusiveDayCount,
   msUntilBerlinMidnight,
   todayInBerlin,
@@ -107,9 +108,9 @@ it('resolves midnight when Intl returns hour 24 for the same calendar date', () 
         );
     });
   try {
-    expect(berlinMidnight(ymd('2026-10-26')).toISOString()).toBe(
-      '2026-10-25T23:00:00.000Z'
-    );
+    expect(
+      berlinMidnightForDay(calendarDayNumber(2026, 10, 26)).toISOString()
+    ).toBe('2026-10-25T23:00:00.000Z');
   } finally {
     spy.mockRestore();
   }

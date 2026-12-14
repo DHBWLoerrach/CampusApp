@@ -110,10 +110,6 @@ function utcDayKey(day: YmdDate): number {
   return Date.parse(day + 'T00:00:00Z');
 }
 
-export function berlinMidnight(day: YmdDate): Date {
-  return berlinMidnightForDay(utcDayKey(day) / MS_IN_DAY);
-}
-
 /** Resolve the start of a Berlin calendar day, including DST transitions. */
 export function berlinMidnightForDay(day: number): Date {
   const wall = day * MS_IN_DAY;
