@@ -344,7 +344,7 @@ export function isWeekend(d: Date): boolean {
   return day === 0 || day === 6;
 }
 
-export function nextWeekdayStart(from: Date = new Date()): Date {
+function nextWeekdayStart(from: Date = new Date()): Date {
   const day = from.getDay();
   if (day === 6) return addDays(from, 2); // Saturday -> Monday
   if (day === 0) return addDays(from, 1); // Sunday -> Monday

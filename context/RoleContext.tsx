@@ -7,9 +7,7 @@ import {
 } from 'react';
 import Storage from 'expo-sqlite/kv-store';
 import type { Role } from '@/constants/Roles';
-
-const ROLE_KEY = 'userRole';
-const TERMS_KEY = 'acceptedTerms';
+import { ACCEPTED_TERMS_KEY, USER_ROLE_KEY } from '@/constants/StorageKeys';
 
 // Role Context for sharing user role across the app
 
@@ -41,7 +39,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await Storage.getItem(ROLE_KEY);
+        const raw = await Storage.getItem(USER_ROLE_KEY);
         if (raw) {
           setSelectedRoleState(raw as Role);
         }
@@ -56,7 +54,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await Storage.getItem(TERMS_KEY);
+        const raw = await Storage.getItem(ACCEPTED_TERMS_KEY);
         if (raw != null) {
           setAcceptedTermsState(raw === '1');
         }
@@ -72,9 +70,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     setSelectedRoleState(role);
     try {
       if (role) {
-        await Storage.setItem(ROLE_KEY, role);
+        await Storage.setItem(USER_ROLE_KEY, role);
       } else {
-        await Storage.removeItem(ROLE_KEY);
+        await Storage.removeItem(USER_ROLE_KEY);
       }
     } catch {
       // Ignore persistence errors
@@ -85,9 +83,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     setAcceptedTermsState(accepted);
     try {
       if (accepted) {
-        await Storage.setItem(TERMS_KEY, '1');
+        await Storage.setItem(ACCEPTED_TERMS_KEY, '1');
       } else {
-        await Storage.removeItem(TERMS_KEY);
+        await Storage.removeItem(ACCEPTED_TERMS_KEY);
       }
     } catch {
       // Ignore persistence errors

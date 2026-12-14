@@ -99,7 +99,7 @@ function extractEnclosures(item: any): { url: string }[] | undefined {
 /**
  * Parse a complete RSS document and return structured feed data.
  */
-export function parseRSSFeed(xmlString: string, feedUrl?: string): RSSFeed {
+export function parseRSSFeed(xmlString: string): RSSFeed {
   if (XMLValidator.validate(xmlString) !== true) {
     throw new Error('Invalid RSS feed: malformed XML.');
   }
@@ -146,5 +146,5 @@ export async function fetchAndParseRSSFeed(feedUrl: string): Promise<RSSFeed> {
   }
 
   const xml = await response.text();
-  return parseRSSFeed(xml, feedUrl);
+  return parseRSSFeed(xml);
 }

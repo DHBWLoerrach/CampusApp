@@ -5,7 +5,7 @@ import {
   type YmdDate,
 } from '@/lib/berlinDate';
 
-export const PHASE_TYPES = ['THEORY', 'PRACTICE'] as const;
+const PHASE_TYPES = ['THEORY', 'PRACTICE'] as const;
 export type PhaseType = (typeof PHASE_TYPES)[number];
 
 export interface BlockPlanPhase {
@@ -19,7 +19,7 @@ export interface BlockPlanSemester {
   phases: BlockPlanPhase[];
 }
 
-export interface BlockPlanCourse {
+interface BlockPlanCourse {
   /**
    * Not rendered anywhere; kept as the payload's sanity check, since a plan
    * without a course code cannot be attributed to anything.
@@ -66,7 +66,7 @@ export function getPhaseDurationDays(phase: BlockPlanPhase): number {
  * `isBeforeFirstPhase` read it positionally and would answer with the wrong
  * phase if a payload ever numbered its semesters out of order.
  */
-export function getAllPhases(plan: BlockPlan): BlockPlanPhaseRef[] {
+function getAllPhases(plan: BlockPlan): BlockPlanPhaseRef[] {
   return plan.semesters
     .flatMap((semester) =>
       semester.phases.map((phase) => ({

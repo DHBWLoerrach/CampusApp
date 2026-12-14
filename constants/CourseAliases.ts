@@ -1,6 +1,6 @@
 // Central alias table for course names. Keys and values should be maintained in lowercase.
 // Example: 'wwi25a' is an alias and refers to the canonical course name 'wwi25a-am'.
-export const COURSE_ALIAS_MAP: Record<string, string> = {
+const COURSE_ALIAS_MAP: Record<string, string> = {
   wwi25a: 'wwi25a-am',
 };
 

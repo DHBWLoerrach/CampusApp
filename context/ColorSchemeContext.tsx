@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Appearance } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
+import { ALWAYS_DARK_KEY } from '@/constants/StorageKeys';
 
 // Centralized color scheme override state. When alwaysDark is true,
 // the app should render in dark mode regardless of the OS setting.
@@ -25,8 +26,6 @@ const defaultValue: ColorSchemeContextValue = {
   isReady: false,
 };
 
-const STORAGE_KEY = 'alwaysDark';
-
 const ColorSchemeContext = createContext<ColorSchemeContextValue>(defaultValue);
 
 export function ColorSchemeProvider({ children }: { children: ReactNode }) {
@@ -39,7 +38,7 @@ export function ColorSchemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await Storage.getItem(STORAGE_KEY);
+        const raw = await Storage.getItem(ALWAYS_DARK_KEY);
         if (raw != null) {
           setAlwaysDarkState(raw === '1');
         }
@@ -62,7 +61,7 @@ export function ColorSchemeProvider({ children }: { children: ReactNode }) {
   const setAlwaysDark = useCallback((value: boolean) => {
     setAlwaysDarkState(value);
     // Fire and forget persistence
-    Storage.setItem(STORAGE_KEY, value ? '1' : '0').catch(() => {
+    Storage.setItem(ALWAYS_DARK_KEY, value ? '1' : '0').catch(() => {
       // Ignore persistence errors
     });
   }, []);

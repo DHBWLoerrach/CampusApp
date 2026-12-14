@@ -16,7 +16,7 @@ export type MatchIndex = {
   }[];
 };
 
-export const DEFAULT_RIDES_URL: string =
+const DEFAULT_RIDES_URL: string =
   (process.env.EXPO_PUBLIC_RIDES_URL as string) ||
   'https://data.apps.szi.dhbw-loerrach.de/courses-rides.json';
 

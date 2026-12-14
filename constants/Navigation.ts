@@ -13,7 +13,6 @@ export const navBarOptions = {
     fontWeight: NAV_HEADER_TITLE_FONT_WEIGHT,
   },
   headerShadowVisible: false,
-  tabBarActiveTintColor: dhbwRed,
 };
 
 export const topTabBarOptions = {
@@ -60,7 +59,7 @@ export const ROOT_TABS = [
 
 export type RootTabName = (typeof ROOT_TABS)[number]['name'];
 
-export const SCHEDULE_SUBTABS = [
+const SCHEDULE_SUBTABS = [
   { name: 'index', href: '/schedule' },
   { name: 'week', href: '/schedule/week' },
   { name: 'day', href: '/schedule/day' },
