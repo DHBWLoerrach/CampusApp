@@ -8,10 +8,7 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { ThemedText } from '@/components/ui/ThemedText';
 import RideMatchSheetContent from '@/components/schedule/RideMatchSheetContent';
 import { useCourseContext } from '@/context/CourseContext';
-import {
-  BLOCK_PLAN_FEATURE_ENABLED,
-  RIDES_FEATURE_ENABLED,
-} from '@/constants/FeatureFlags';
+import { RIDES_FEATURE_ENABLED } from '@/constants/FeatureFlags';
 import {
   NAV_HEADER_TITLE_FONT_SIZE,
   NAV_HEADER_TITLE_FONT_WEIGHT,
@@ -32,12 +29,8 @@ export default function ScheduleStackLayout() {
 
   // Only expose the entry point once a remote or cached plan is available.
   // Network, HTTP, and parsing errors must not suggest that a plan exists.
-  // Passing no course while the feature is off keeps the query disabled, so a
-  // disabled flag costs no request at all.
-  const { data: blockPlan } = useBlockPlan(
-    BLOCK_PLAN_FEATURE_ENABLED ? (selectedCourse ?? undefined) : undefined
-  );
-  const hasBlockPlan = BLOCK_PLAN_FEATURE_ENABLED && blockPlan?.plan != null;
+  const { data: blockPlan } = useBlockPlan(selectedCourse ?? undefined);
+  const hasBlockPlan = blockPlan?.plan != null;
 
   const scheduleTitle = selectedCourse
     ? selectedCourse.toUpperCase()

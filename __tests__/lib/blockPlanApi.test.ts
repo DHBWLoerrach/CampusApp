@@ -25,21 +25,21 @@ function mockResponse(overrides: Partial<Response> & { json?: unknown }) {
 
 describe('buildBlockPlanUrl', () => {
   it('builds the request URL from the course template', () => {
-    expect(
-      buildBlockPlanUrl('wwi25a-am', 'https://example.test/{course}.json')
-    ).toBe('https://example.test/WWI25A.json');
+    expect(buildBlockPlanUrl('wwi25a-am')).toBe(
+      'https://plan.apps.szi.dhbw-loerrach.de/api/v1/courses/WWI25A/block-plan'
+    );
   });
 
   it('is idempotent for an already normalized course', () => {
-    expect(
-      buildBlockPlanUrl('WWI25A', 'https://example.test/{course}.json')
-    ).toBe('https://example.test/WWI25A.json');
+    expect(buildBlockPlanUrl('WWI25A')).toBe(
+      'https://plan.apps.szi.dhbw-loerrach.de/api/v1/courses/WWI25A/block-plan'
+    );
   });
 
   it('escapes course codes that are not URL safe', () => {
-    expect(
-      buildBlockPlanUrl('tif 26/a', 'https://example.test/{course}.json')
-    ).toBe('https://example.test/TIF%2026%2FA.json');
+    expect(buildBlockPlanUrl('tif 26/a')).toBe(
+      'https://plan.apps.szi.dhbw-loerrach.de/api/v1/courses/TIF%2026%2FA/block-plan'
+    );
   });
 });
 

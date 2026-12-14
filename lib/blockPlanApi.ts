@@ -2,22 +2,16 @@ import { parseBlockPlan } from '@/lib/blockPlanParser';
 import { toBlockPlanCourseCode, type BlockPlan } from '@/lib/blockPlanDomain';
 import { BlockPlanError, BlockPlanErrorCode } from '@/lib/blockPlanError';
 
-const BLOCK_PLAN_API_ORIGIN = 'https://plan.apps.szi.dhbw-loerrach.de';
-
-export const DEFAULT_BLOCK_PLAN_URL_TEMPLATE: string =
-  (process.env.EXPO_PUBLIC_BLOCKPLAN_URL as string) ||
-  `${BLOCK_PLAN_API_ORIGIN}/api/v1/courses/{course}/block-plan`;
+const BLOCK_PLAN_URL_TEMPLATE =
+  'https://plan.apps.szi.dhbw-loerrach.de/api/v1/courses/{course}/block-plan';
 
 /**
  * Builds the request URL for a course. Callers may pass either a raw or an
  * already normalized course; `toBlockPlanCourseCode` is idempotent, so
  * normalizing again here keeps every entry point safe on its own.
  */
-export function buildBlockPlanUrl(
-  course: string,
-  template: string = DEFAULT_BLOCK_PLAN_URL_TEMPLATE
-): string {
-  return template.replace(
+export function buildBlockPlanUrl(course: string): string {
+  return BLOCK_PLAN_URL_TEMPLATE.replace(
     '{course}',
     encodeURIComponent(toBlockPlanCourseCode(course))
   );

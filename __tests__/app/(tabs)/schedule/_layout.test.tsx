@@ -39,15 +39,8 @@ jest.mock('@/hooks/useBlockPlan', () => ({
   useBlockPlan: (...args: unknown[]) => mockUseBlockPlan(...args),
 }));
 
-// Exposed as a getter so a single test can flip the flag without reloading the
-// module graph, which would give the test a second React instance.
-let mockBlockPlanEnabled = true;
-
 jest.mock('@/constants/FeatureFlags', () => ({
   RIDES_FEATURE_ENABLED: false,
-  get BLOCK_PLAN_FEATURE_ENABLED() {
-    return mockBlockPlanEnabled;
-  },
 }));
 
 jest.mock('@/hooks/useThemeColor', () => ({
@@ -89,7 +82,6 @@ describe('ScheduleStackLayout block plan entry point', () => {
   beforeEach(() => {
     mockUseCourseContext.mockReset();
     mockUseBlockPlan.mockReset();
-    mockBlockPlanEnabled = true;
     mockUseCourseContext.mockReturnValue({
       selectedCourse: 'TIF26A',
       setSelectedCourse: jest.fn(),
@@ -228,18 +220,6 @@ describe('ScheduleStackLayout block plan entry point', () => {
     await render(<ScheduleStackLayout />);
 
     expect(mockUseBlockPlan).toHaveBeenCalledWith('TIF26A');
-  });
-
-  it('spends no request on the block plan while the feature is disabled', async () => {
-    // A disabled flag has to cost nothing: passing no course keeps the query
-    // disabled instead of merely hiding the icon.
-    mockBlockPlanEnabled = false;
-    mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
-
-    const { queryByLabelText } = await render(<ScheduleStackLayout />);
-
-    expect(mockUseBlockPlan).toHaveBeenCalledWith(undefined);
-    expect(queryByLabelText('Blockplan öffnen')).toBeNull();
   });
 
   it('does not query without a selected course', async () => {
