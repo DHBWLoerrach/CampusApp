@@ -77,6 +77,7 @@ type ServiceGroup = {
     displayTitle?: string;
     icon: IconSymbolName;
     url?: string;
+    external?: boolean;
     image?: ImageProps['source'];
     content?: InfoKey;
     route?: Href;
@@ -111,6 +112,7 @@ const serviceGroups: ServiceGroup[] = [
         title: 'Webmail',
         icon: 'envelope.open',
         url: 'https://webmail.dhbw-loerrach.de',
+        external: true,
       },
       {
         title: 'StuV',
@@ -132,12 +134,14 @@ const serviceGroups: ServiceGroup[] = [
         displayTitle: 'CampusWeb\nIntranet',
         icon: 'globe',
         url: 'https://campusweb.dhbw-loerrach.de/',
+        external: true,
       },
       {
         title: 'AIDA Personalbüro',
         displayTitle: 'AIDA\nPersonal\u00ADbüro',
         icon: 'person.badge.clock',
         url: 'https://aida-dhbw.sued.cloud',
+        external: true,
       },
     ],
   },
@@ -220,6 +224,7 @@ export default function ServicesScreen() {
                     displayTitle,
                     icon,
                     url,
+                    external,
                     image,
                     content,
                     route,
@@ -233,7 +238,7 @@ export default function ServicesScreen() {
                         if (image) {
                           setImageModal({ title, source: image });
                         } else if (url) {
-                          openLink(url);
+                          openLink(url, { external });
                         } else if (content) {
                           setInfoKey(content);
                         } else if (route) {

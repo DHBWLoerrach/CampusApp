@@ -2,7 +2,19 @@ import { Alert, Linking } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { dhbwRed } from '@/constants/Colors';
 
-export const openLink = async (url: string): Promise<void> => {
+export type OpenLinkOptions = {
+  /**
+   * Hand HTTP(S) URLs off to the OS via `Linking.openURL` instead of the
+   * in-app browser sheet (opens the system browser or a matching native app
+   * such as the App Store / Play Store for registered app links).
+   */
+  external?: boolean;
+};
+
+export const openLink = async (
+  url: string,
+  options?: OpenLinkOptions
+): Promise<void> => {
   if (!url) return;
   const trimmed = url.trim();
   if (!trimmed) return;
@@ -14,7 +26,7 @@ export const openLink = async (url: string): Promise<void> => {
   );
 
   try {
-    if (/^https?:\/\//.test(normalized)) {
+    if (!options?.external && /^https?:\/\//.test(normalized)) {
       await WebBrowser.openBrowserAsync(normalized, {
         presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET, // iOS
         controlsColor: dhbwRed, // iOS

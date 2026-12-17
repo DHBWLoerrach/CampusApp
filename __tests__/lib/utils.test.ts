@@ -54,6 +54,54 @@ describe('openLink', () => {
     }
   );
 
+  it.each([[{ external: false }], [{ external: undefined }]])(
+    'opens HTTP(S) URLs in the in-app browser when options is %j',
+    async (options) => {
+      const url = 'https://www.dhbw-loerrach.de';
+      await openLink(url, options);
+
+      expect(mockOpenBrowserAsync).toHaveBeenCalledWith(url, {
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+        controlsColor: dhbwRed,
+        createTask: false,
+        showTitle: false,
+      });
+      expect(openURLSpy).not.toHaveBeenCalled();
+      expect(alertSpy).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [
+      'https://campusweb.dhbw-loerrach.de/',
+      'https://campusweb.dhbw-loerrach.de/',
+    ],
+    ['  HTTPS://AIDA-DHBW.SUED.CLOUD  ', 'https://AIDA-DHBW.SUED.CLOUD'],
+  ])(
+    'opens HTTP(S) URLs with Linking.openURL when external is true: %s',
+    async (input, expected) => {
+      await openLink(input, { external: true });
+
+      expect(openURLSpy).toHaveBeenCalledWith(expected);
+      expect(mockOpenBrowserAsync).not.toHaveBeenCalled();
+      expect(alertSpy).not.toHaveBeenCalled();
+    }
+  );
+
+  it('catches Linking.openURL rejections for external HTTP(S) URLs', async () => {
+    const url = 'https://aida-dhbw.sued.cloud';
+    const error = new Error('No browser available');
+    openURLSpy.mockRejectedValueOnce(error);
+
+    await expect(openLink(url, { external: true })).resolves.toBeUndefined();
+
+    expect(warnSpy).toHaveBeenCalledWith('Failed to open link:', url, error);
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Link konnte nicht geöffnet werden',
+      'Dieser Link konnte auf diesem Gerät nicht geöffnet werden.'
+    );
+  });
+
   it.each([
     ['mailto:apps@dhbw-loerrach.de', 'mailto:apps@dhbw-loerrach.de'],
     ['MAILTO:apps@dhbw-loerrach.de', 'mailto:apps@dhbw-loerrach.de'],

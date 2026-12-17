@@ -8,18 +8,21 @@ import { READABLE_CONTENT } from '@/constants/Layout';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { openLink } from '@/lib/utils';
 
-function LinkItem({
-  item,
-}: {
-  item: { title: string; icon: IconSymbolName; url: string };
-}) {
+export type LinkEntry = {
+  title: string;
+  icon: IconSymbolName;
+  url: string;
+  external?: boolean;
+};
+
+function LinkItem({ item }: { item: LinkEntry }) {
   const schemeBg = useThemeColor({}, 'background');
   const iconColor = useThemeColor({}, 'icon');
   const borderColor = useThemeColor({}, 'border'); // Use borderColor for subtle separator
 
   return (
     <Pressable
-      onPress={() => openLink(item.url)}
+      onPress={() => openLink(item.url, { external: item.external })}
       style={({ pressed }) => [
         styles.itemContainer,
         {
@@ -49,11 +52,7 @@ function LinkItem({
   );
 }
 
-export default function LinksScreen({
-  links,
-}: {
-  links: { title: string; icon: IconSymbolName; url: string }[];
-}) {
+export default function LinksScreen({ links }: { links: LinkEntry[] }) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView edges={['left', 'right']} style={styles.container}>
