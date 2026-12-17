@@ -60,6 +60,41 @@
             "enableShrinkResourcesInReleaseBuilds": true
           }
         }
+      ],
+      [
+        "expo-quick-actions",
+        {
+          "androidIcons": {
+            "qa_canteen": {
+              "foregroundImage": "./assets/images/quick-actions/qa_canteen.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "qa_schedule": {
+              "foregroundImage": "./assets/images/quick-actions/qa_schedule.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "qa_campus_map": {
+              "foregroundImage": "./assets/images/quick-actions/qa_campus_map.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "qa_locations": {
+              "foregroundImage": "./assets/images/quick-actions/qa_locations.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "qa_webmail": {
+              "foregroundImage": "./assets/images/quick-actions/qa_webmail.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "qa_aida": {
+              "foregroundImage": "./assets/images/quick-actions/qa_aida.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "qa_intranet": {
+              "foregroundImage": "./assets/images/quick-actions/qa_intranet.png",
+              "backgroundColor": "#FFFFFF"
+            }
+          }
+        }
       ]
     ],
     "experiments": {

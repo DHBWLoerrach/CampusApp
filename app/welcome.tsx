@@ -11,6 +11,7 @@ import { dhbwRed } from '@/constants/Colors';
 import { READABLE_CONTENT } from '@/constants/Layout';
 import { disclaimerText } from '@/constants/InfoTexts';
 import type { Role } from '@/constants/Roles';
+import { getInitialQuickActionRoute } from '@/lib/quickActions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function WelcomeScreen() {
@@ -24,7 +25,7 @@ export default function WelcomeScreen() {
   const onStart = async () => {
     if (!disclaimerChecked || !pendingRole) return;
     await Promise.all([setSelectedRole(pendingRole), setAcceptedTerms(true)]);
-    router.replace('/news');
+    router.replace(getInitialQuickActionRoute() ?? '/news');
   };
 
   const disabled = !disclaimerChecked || !pendingRole;

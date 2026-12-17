@@ -14,15 +14,18 @@ import {
   type RootTabName,
   type ScheduleSubTabName,
 } from '@/constants/Navigation';
+import { getInitialQuickActionRoute } from '@/lib/quickActions';
 
 export default function Page() {
   const { selectedRole, acceptedTerms, isLoading } = useRoleContext();
+  const initialQuickActionRoute = getInitialQuickActionRoute();
   const [lastTab, setLastTab] = useState<RootTabName | null>(null);
   const [lastScheduleSubTab, setLastScheduleSubTab] =
     useState<ScheduleSubTabName | null>(null);
 
   // Read last tab so the initial redirect lands on it
   useEffect(() => {
+    if (initialQuickActionRoute) return;
     let mounted = true;
     (async () => {
       try {
@@ -46,11 +49,14 @@ export default function Page() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialQuickActionRoute]);
 
   if (isLoading) return null;
   if (!selectedRole || !acceptedTerms) {
     return <Redirect href="/welcome" />;
+  }
+  if (initialQuickActionRoute) {
+    return <Redirect href={initialQuickActionRoute} />;
   }
   // Wait until we know which tab to target to avoid a double navigation
   if (!lastTab) return null;

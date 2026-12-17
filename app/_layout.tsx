@@ -15,6 +15,7 @@ import {
   useColorSchemeOverride,
 } from '@/context/ColorSchemeContext';
 import { RoleProvider, useRoleContext } from '@/context/RoleContext';
+import { useQuickActions } from '@/hooks/useQuickActions';
 import { configureQueryOnlineManager } from '@/lib/queryOnlineManager';
 
 configureQueryOnlineManager();
@@ -34,8 +35,15 @@ function RootNavigator() {
   const colorScheme = useColorScheme();
   const { alwaysDark, isReady } = useColorSchemeOverride();
   const { selectedRole, acceptedTerms, isLoading } = useRoleContext();
+  const hydrated = isReady && !isLoading;
 
-  if (!isReady || isLoading) {
+  useQuickActions({
+    selectedRole,
+    isReady: hydrated,
+    canNavigate: hydrated && Boolean(selectedRole && acceptedTerms),
+  });
+
+  if (!hydrated) {
     // Wait until Storage has hydrated to avoid theme flicker
     return null;
   }

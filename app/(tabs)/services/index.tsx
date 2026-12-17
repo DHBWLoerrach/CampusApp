@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image, type ImageProps } from 'expo-image';
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol';
 import InfoModal from '@/components/services/InfoModal';
@@ -10,7 +10,11 @@ import { ThemedText } from '@/components/ui/ThemedText';
 import { ThemedView } from '@/components/ui/ThemedView';
 import { Colors } from '@/constants/Colors';
 import { useThemeColor } from '@/hooks/useThemeColor';
+import { CAMPUS_MAP_MODAL_PARAM } from '@/lib/quickActions';
 import { openLink } from '@/lib/utils';
+
+const CAMPUS_MAP_TITLE = 'Gebäude Hangstraße';
+const CAMPUS_MAP_IMAGE: ImageProps['source'] = require('@/assets/images/app/campus-hangstr.jpg');
 
 function ServiceCard({
   title,
@@ -94,9 +98,9 @@ const serviceGroups: ServiceGroup[] = [
         url: 'https://dhbw-loerrach.de/kontakt/standorte#inhalt',
       },
       {
-        title: 'Gebäude Hangstraße',
+        title: CAMPUS_MAP_TITLE,
         icon: 'map',
-        image: require('@/assets/images/app/campus-hangstr.jpg'),
+        image: CAMPUS_MAP_IMAGE,
       },
       {
         title: '360°-Tour',
@@ -191,17 +195,24 @@ const serviceGroups: ServiceGroup[] = [
 
 export default function ServicesScreen() {
   const router = useRouter();
+  const { modal } = useLocalSearchParams<{ modal?: string }>();
 
   const [imageModal, setImageModal] = useState<{
     title: string;
     source: ImageProps['source'];
   } | null>(null);
   const [infoKey, setInfoKey] = useState<InfoKey | null>(null);
+  const isCampusMapModalFromRoute = modal === CAMPUS_MAP_MODAL_PARAM;
+  const activeImageModal = isCampusMapModalFromRoute
+    ? { title: CAMPUS_MAP_TITLE, source: CAMPUS_MAP_IMAGE }
+    : imageModal;
+  // Keep modals mutually exclusive so iOS never presents two Modals at once.
+  const activeInfoKey = activeImageModal ? null : infoKey;
   const Active = useMemo(
-    () => (infoKey ? INFO_PAGES[infoKey].Body : null),
-    [infoKey]
+    () => (activeInfoKey ? INFO_PAGES[activeInfoKey].Body : null),
+    [activeInfoKey]
   );
-  const title = infoKey ? INFO_PAGES[infoKey].title : '';
+  const title = activeInfoKey ? INFO_PAGES[activeInfoKey].title : '';
 
   return (
     <ThemedView style={styles.container}>
@@ -236,10 +247,18 @@ export default function ServicesScreen() {
                       icon={icon}
                       onPress={() => {
                         if (image) {
+                          setInfoKey(null);
                           setImageModal({ title, source: image });
                         } else if (url) {
                           openLink(url, { external });
                         } else if (content) {
+                          setImageModal(null);
+                          if (isCampusMapModalFromRoute) {
+                            router.setParams({
+                              modal: undefined,
+                              t: undefined,
+                            });
+                          }
                           setInfoKey(content);
                         } else if (route) {
                           router.push(route);
@@ -255,23 +274,29 @@ export default function ServicesScreen() {
       </ScrollView>
 
       <InfoModal
-        visible={!!imageModal}
-        title={imageModal?.title || ''}
-        onClose={() => setImageModal(null)}
+        visible={!!activeImageModal}
+        title={activeImageModal?.title || ''}
+        onClose={() => {
+          setImageModal(null);
+          setInfoKey(null);
+          if (isCampusMapModalFromRoute) {
+            router.setParams({ modal: undefined, t: undefined });
+          }
+        }}
       >
-        {imageModal ? (
+        {activeImageModal ? (
           <Image
-            source={imageModal.source}
+            source={activeImageModal.source}
             style={styles.modalImage}
             contentFit="contain"
             accessible
-            accessibilityLabel={imageModal.title}
+            accessibilityLabel={activeImageModal.title}
           />
         ) : null}
       </InfoModal>
 
       <InfoModal
-        visible={!!infoKey}
+        visible={!!activeInfoKey}
         title={title}
         onClose={() => setInfoKey(null)}
       >

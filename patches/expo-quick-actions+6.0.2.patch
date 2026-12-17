@@ -1,0 +1,101 @@
+diff --git a/node_modules/expo-quick-actions/ios/AppDelegate.swift b/node_modules/expo-quick-actions/ios/AppDelegate.swift
+index 37558e0..6c80403 100644
+--- a/node_modules/expo-quick-actions/ios/AppDelegate.swift
++++ b/node_modules/expo-quick-actions/ios/AppDelegate.swift
+@@ -6,18 +6,34 @@
+ //
+ 
+ import ExpoModulesCore
++import UIKit
+ 
+ public class ExpoQuickActionsAppDelegate: ExpoAppDelegateSubscriber {
+ 
+   public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+     if let item = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
++      quickActionsLock.lock()
+       initialAction = item
++      quickActionsLock.unlock()
+     }
+     return true
+   }
+ 
+   public func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+-    NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)
++    quickActionsLock.lock()
++    let shouldNotify = isObservingQuickActions
++    if !shouldNotify {
++      if !didReadInitialAction {
++        initialAction = shortcutItem
++      } else {
++        pendingAction = shortcutItem
++      }
++    }
++    quickActionsLock.unlock()
++
++    if shouldNotify {
++      NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)
++    }
+     completionHandler(true)
+   }
+ }
+diff --git a/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift b/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift
+index 252da49..0b47d36 100644
+--- a/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift
++++ b/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift
+@@ -71,18 +71,29 @@ func toActionObject(item: UIApplicationShortcutItem?) -> ActionObject? {
+     )
+ }
+ 
++let quickActionsLock = NSLock()
+ var initialAction: UIApplicationShortcutItem?
++var pendingAction: UIApplicationShortcutItem?
++var isObservingQuickActions = false
++var didReadInitialAction = false
+ 
+ public class ExpoQuickActionsModule: Module {
+     
+     public func definition() -> ModuleDefinition {
+         Name("ExpoQuickActions")
+         
+-        Constants([
++        Constants {
++            quickActionsLock.lock()
++            didReadInitialAction = true
++            let action = initialAction
++            quickActionsLock.unlock()
++
+             // https://developer.apple.com/design/human-interface-guidelines/home-screen-quick-actions
+-            "maxCount": 4,
+-            "initial": toActionObject(item: initialAction)?.toDictionary()
+-        ])
++            return [
++                "maxCount": 4,
++                "initial": toActionObject(item: action)?.toDictionary()
++            ]
++        }
+                 
+         AsyncFunction("setItems") { (items: [ActionObject]?) in
+             UIApplication.shared.shortcutItems = items?.map { item in
+@@ -109,9 +120,22 @@ public class ExpoQuickActionsModule: Module {
+                 name: Notification.Name(onQuickAction),
+                 object: nil
+             )
++            quickActionsLock.lock()
++            isObservingQuickActions = true
++            let pending = pendingAction
++            pendingAction = nil
++            quickActionsLock.unlock()
++
++            if let item = pending, let action = toActionObject(item: item) {
++                sendEvent(onQuickAction, action.toDictionary())
++            }
+         }
+         
+         OnStopObserving {
++            quickActionsLock.lock()
++            isObservingQuickActions = false
++            quickActionsLock.unlock()
++
+             NotificationCenter.default.removeObserver(
+                 self,
+                 name: Notification.Name(onQuickAction),
