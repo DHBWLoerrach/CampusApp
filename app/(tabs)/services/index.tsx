@@ -142,7 +142,7 @@ const serviceGroups: ServiceGroup[] = [
       },
       {
         title: 'AIDA Personalbüro',
-        displayTitle: 'AIDA\nPersonal\u00ADbüro',
+        displayTitle: 'AIDA Perso\u00ADnal\u00ADbüro',
         icon: 'person.badge.clock',
         url: 'https://aida-dhbw.sued.cloud',
         external: true,
