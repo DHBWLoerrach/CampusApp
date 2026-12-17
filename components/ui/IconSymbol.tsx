@@ -93,6 +93,11 @@ const MAPPING = {
     name: 'account-question',
     source: 'community',
   },
+  'person.badge.clock': {
+    name: 'account-clock-outline',
+    source: 'community',
+  },
+  globe: { name: 'web', source: 'community' },
   // Block plan (theory/practice phases)
   briefcase: { name: 'work-outline', source: 'material' },
   'calendar.badge.clock': { name: 'event-note', source: 'material' },

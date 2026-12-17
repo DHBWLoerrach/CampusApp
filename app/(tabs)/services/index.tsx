@@ -125,6 +125,23 @@ const serviceGroups: ServiceGroup[] = [
     ],
   },
   {
+    title: 'Für Mitarbeitende',
+    services: [
+      {
+        title: 'CampusWeb Intranet',
+        displayTitle: 'CampusWeb\nIntranet',
+        icon: 'globe',
+        url: 'https://campusweb.dhbw-loerrach.de/',
+      },
+      {
+        title: 'AIDA Personalbüro',
+        displayTitle: 'AIDA\nPersonal\u00ADbüro',
+        icon: 'person.badge.clock',
+        url: 'https://aida-dhbw.sued.cloud',
+      },
+    ],
+  },
+  {
     title: 'Hilfe und Regeln',
     services: [
       {
