@@ -10,6 +10,7 @@ import RideMatchSheetContent from '@/components/schedule/RideMatchSheetContent';
 import { useCourseContext } from '@/context/CourseContext';
 import { RIDES_FEATURE_ENABLED } from '@/constants/FeatureFlags';
 import {
+  getNativeHeaderNavBarOptions,
   NAV_HEADER_TITLE_FONT_SIZE,
   NAV_HEADER_TITLE_FONT_WEIGHT,
   navBarOptions,
@@ -136,7 +137,10 @@ export default function ScheduleStackLayout() {
             </Stack.Toolbar>
           ) : null}
         </Stack.Screen>
-        <Stack.Screen name="block-plan" options={{ title: 'Blockplan' }} />
+        <Stack.Screen
+          name="block-plan"
+          options={{ ...getNativeHeaderNavBarOptions(), title: 'Blockplan' }}
+        />
       </Stack>
       {RIDES_FEATURE_ENABLED && (
         <BottomSheet

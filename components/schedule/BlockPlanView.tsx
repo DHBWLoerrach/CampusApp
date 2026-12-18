@@ -489,31 +489,38 @@ export default function BlockPlanView() {
     (isError && hasResolvedResult) ||
     (data?.fromCache === true && (showOffline || !isFetching));
 
+  const listHeader =
+    isStale || plan ? (
+      <>
+        {isStale ? (
+          showOffline ? (
+            <StatusBanner
+              message={BLOCK_PLAN_STALE_OFFLINE_MESSAGE}
+              style={styles.banner}
+            />
+          ) : (
+            <StatusBanner
+              title="Nicht aktualisiert"
+              message={BLOCK_PLAN_STALE_ERROR_MESSAGE}
+              style={styles.banner}
+            />
+          )
+        ) : null}
+
+        {plan?.isPartial ? (
+          <StatusBanner
+            title="Unvollständig"
+            message={BLOCK_PLAN_PARTIAL_MESSAGE}
+            style={styles.banner}
+          />
+        ) : null}
+
+        {plan ? <BlockPlanSummary plan={plan} today={today} /> : null}
+      </>
+    ) : undefined;
+
   return (
     <ThemedView style={[styles.container, { backgroundColor }]}>
-      {isStale ? (
-        showOffline ? (
-          <StatusBanner
-            message={BLOCK_PLAN_STALE_OFFLINE_MESSAGE}
-            style={styles.banner}
-          />
-        ) : (
-          <StatusBanner
-            title="Nicht aktualisiert"
-            message={BLOCK_PLAN_STALE_ERROR_MESSAGE}
-            style={styles.banner}
-          />
-        )
-      ) : null}
-
-      {plan?.isPartial && (
-        <StatusBanner
-          title="Unvollständig"
-          message={BLOCK_PLAN_PARTIAL_MESSAGE}
-          style={styles.banner}
-        />
-      )}
-
       <SectionList
         ref={sectionListRef}
         testID="block-plan-list"
@@ -527,9 +534,7 @@ export default function BlockPlanView() {
         keyExtractor={(item, index) =>
           `${item.semesterNumber}-${item.phase.type}-${item.phase.startDate}-${index}`
         }
-        ListHeaderComponent={
-          plan ? <BlockPlanSummary plan={plan} today={today} /> : undefined
-        }
+        ListHeaderComponent={listHeader}
         renderItem={({ item, index, section }) => {
           if (section.isArchivedSemester) {
             return (
@@ -610,7 +615,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   banner: {
-    ...READABLE_CONTENT,
     marginTop: 12,
     marginBottom: 4,
   },

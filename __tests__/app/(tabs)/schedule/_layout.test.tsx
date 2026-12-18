@@ -6,6 +6,13 @@ import { navBarOptions } from '@/constants/Navigation';
 
 const mockUseCourseContext = jest.fn();
 const mockUseBlockPlan = jest.fn();
+const mockRequireOptionalNativeModule = jest.fn();
+const capturedScreenOptions: Record<string, Record<string, unknown>> = {};
+
+jest.mock('expo', () => ({
+  requireOptionalNativeModule: (...args: unknown[]) =>
+    mockRequireOptionalNativeModule(...args),
+}));
 
 // Renders the header title and the native toolbar items a Stack.Screen
 // declares, so they can be asserted on.
@@ -13,12 +20,15 @@ jest.mock('expo-router', () => {
   const { Text, View } = require('react-native');
 
   const Stack = ({ children }: any) => <View>{children}</View>;
-  Stack.Screen = ({ options, children }: any) => (
-    <View>
-      {options?.headerTitle ? options.headerTitle() : null}
-      {children}
-    </View>
-  );
+  Stack.Screen = ({ name, options, children }: any) => {
+    capturedScreenOptions[name] = options ?? {};
+    return (
+      <View>
+        {options?.headerTitle ? options.headerTitle() : null}
+        {children}
+      </View>
+    );
+  };
   const Toolbar = ({ children, placement }: any) => (
     <View testID={`toolbar-${placement}`}>{children}</View>
   );
@@ -82,6 +92,13 @@ describe('ScheduleStackLayout block plan entry point', () => {
   beforeEach(() => {
     mockUseCourseContext.mockReset();
     mockUseBlockPlan.mockReset();
+    mockRequireOptionalNativeModule.mockReset();
+    mockRequireOptionalNativeModule.mockReturnValue({
+      isLiquidGlassAvailable: true,
+    });
+    for (const key of Object.keys(capturedScreenOptions)) {
+      delete capturedScreenOptions[key];
+    }
     mockUseCourseContext.mockReturnValue({
       selectedCourse: 'TIF26A',
       setSelectedCourse: jest.fn(),
@@ -234,5 +251,47 @@ describe('ScheduleStackLayout block plan entry point', () => {
 
     expect(mockUseBlockPlan).toHaveBeenCalledWith(undefined);
     expect(queryByLabelText('Blockplan öffnen')).toBeNull();
+  });
+
+  it('clears headerStyle on the block-plan screen on iOS when Liquid Glass is available', async () => {
+    mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
+
+    await render(<ScheduleStackLayout />);
+
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        capturedScreenOptions['block-plan'],
+        'headerStyle'
+      )
+    ).toBe(true);
+    expect(capturedScreenOptions['block-plan'].headerStyle).toBeUndefined();
+  });
+
+  it('keeps a transparent headerStyle on the block-plan screen on older iOS versions', async () => {
+    mockRequireOptionalNativeModule.mockReturnValue({
+      isLiquidGlassAvailable: false,
+    });
+    mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
+
+    await render(<ScheduleStackLayout />);
+
+    expect(capturedScreenOptions['block-plan'].headerStyle).toEqual({
+      backgroundColor: 'transparent',
+    });
+  });
+
+  it('keeps a transparent headerStyle on the block-plan screen on Android', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
+
+    try {
+      await render(<ScheduleStackLayout />);
+
+      expect(capturedScreenOptions['block-plan'].headerStyle).toEqual({
+        backgroundColor: 'transparent',
+      });
+    } finally {
+      platform.restore();
+    }
   });
 });

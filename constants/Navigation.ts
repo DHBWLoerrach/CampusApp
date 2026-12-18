@@ -1,19 +1,57 @@
+import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
 import { Colors, dhbwRed } from '@/constants/Colors';
 
 export const NAV_HEADER_TITLE_FONT_SIZE = 18;
 export const NAV_HEADER_TITLE_FONT_WEIGHT = '700' as const;
 
-export const navBarOptions = {
+const baseNavBarOptions = {
   headerTintColor: dhbwRed,
-  headerStyle: {
-    backgroundColor: 'transparent',
-  },
   headerTitleStyle: {
     fontSize: NAV_HEADER_TITLE_FONT_SIZE,
     fontWeight: NAV_HEADER_TITLE_FONT_WEIGHT,
   },
   headerShadowVisible: false,
 };
+
+/**
+ * Default stack header options for screens with a JS top-tab bar directly
+ * below the header. Setting `headerStyle.backgroundColor` keeps the header
+ * non-translucent on iOS 26+ so the top tabs do not slide underneath it.
+ */
+export const navBarOptions = {
+  ...baseNavBarOptions,
+  headerStyle: {
+    backgroundColor: 'transparent',
+  },
+};
+
+function isLiquidGlassAvailable(): boolean {
+  if (Platform.OS !== 'ios') {
+    return false;
+  }
+  const glassEffect = requireOptionalNativeModule<{
+    isLiquidGlassAvailable?: boolean;
+  }>('ExpoGlassEffect');
+  return Boolean(glassEffect?.isLiquidGlassAvailable);
+}
+
+/**
+ * Stack header options for scrollable screens without a top-tab bar below the
+ * header. On iOS 26+ with Liquid Glass, omitting `headerStyle` lets Expo
+ * Router use the native transparent Liquid Glass header so content scrolls
+ * behind it via `contentInsetAdjustmentBehavior="automatic"`. Older iOS
+ * versions and Android keep the transparent background style so headers match
+ * the app background.
+ */
+export function getNativeHeaderNavBarOptions() {
+  return {
+    ...baseNavBarOptions,
+    headerStyle: isLiquidGlassAvailable()
+      ? undefined
+      : { backgroundColor: 'transparent' },
+  };
+}
 
 export const topTabBarOptions = {
   swipeEnabled: false,

@@ -1,9 +1,9 @@
 import { Stack } from 'expo-router';
-import { navBarOptions } from '@/constants/Navigation';
+import { getNativeHeaderNavBarOptions } from '@/constants/Navigation';
 
 export default function Layout() {
   return (
-    <Stack screenOptions={navBarOptions}>
+    <Stack screenOptions={getNativeHeaderNavBarOptions()}>
       <Stack.Screen name="index" options={{ title: 'Services' }} />
       <Stack.Screen
         name="help-links"
