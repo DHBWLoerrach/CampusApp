@@ -1,5 +1,5 @@
 import BlockPlanIcon from '@expo/material-symbols/calendar_clock.xml';
-import { render, within } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 import ScheduleStackLayout from '@/app/(tabs)/schedule/_layout';
 import { navBarOptions } from '@/constants/Navigation';
@@ -35,6 +35,33 @@ jest.mock('expo-router', () => {
   Toolbar.View = ({ children }: any) => <View>{children}</View>;
   Toolbar.Button = ({ accessibilityLabel, icon }: any) => (
     <Text accessibilityLabel={accessibilityLabel}>{icon}</Text>
+  );
+  Toolbar.Menu = ({
+    accessibilityLabel,
+    children,
+    inline,
+    style,
+    title,
+  }: any) => (
+    <View
+      testID={inline ? 'toolbar-menu-inline' : 'toolbar-menu'}
+      accessibilityLabel={accessibilityLabel}
+      style={style}
+      {...(title ? { accessibilityHint: title } : {})}
+    >
+      {children}
+    </View>
+  );
+  Toolbar.Label = ({ children }: any) => (
+    <Text testID="toolbar-label">{children}</Text>
+  );
+  Toolbar.MenuAction = ({ children, isOn, onPress }: any) => (
+    <Text
+      accessibilityState={isOn !== undefined ? { checked: isOn } : undefined}
+      onPress={onPress}
+    >
+      {children}
+    </Text>
   );
   Stack.Toolbar = Toolbar;
 
@@ -142,50 +169,81 @@ describe('ScheduleStackLayout block plan entry point', () => {
     }
   });
 
-  it('uses the shared navigation title typography for the course switcher', async () => {
+  it('uses a native leading toolbar menu for the course switcher on iOS', async () => {
     mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
 
-    const { getByText } = await render(<ScheduleStackLayout />);
-    const courseTitleStyle = StyleSheet.flatten(
-      getByText('TIF26A').props.style
-    );
+    const { getByTestId } = await render(<ScheduleStackLayout />);
+    const leftToolbar = getByTestId('toolbar-left');
+    const menu = within(leftToolbar).getByTestId('toolbar-menu');
+    const menuStyle = StyleSheet.flatten(menu.props.style);
 
-    expect(courseTitleStyle.fontSize).toBe(
-      navBarOptions.headerTitleStyle.fontSize
+    expect(within(menu).getByTestId('toolbar-label').props.children).toBe(
+      'TIF26A'
     );
-    expect(courseTitleStyle.fontWeight).toBe(
+    expect(menu.props.accessibilityLabel).toBe('TIF26A, Kurs wechseln');
+    expect(menuStyle.fontSize).toBe(navBarOptions.headerTitleStyle.fontSize);
+    expect(menuStyle.fontWeight).toBe(
       navBarOptions.headerTitleStyle.fontWeight
     );
+    expect(capturedScreenOptions['(sections)'].title).toBe('');
+    expect(capturedScreenOptions['(sections)'].headerTitle).toBeUndefined();
   });
 
-  it('shows the course switcher as the header title on iPhone', async () => {
+  it('lists saved courses with the active one checked and switches courses from the iOS menu', async () => {
+    const setSelectedCourse = jest.fn();
+    mockUseCourseContext.mockReturnValue({
+      selectedCourse: 'TIF26A',
+      setSelectedCourse,
+      previousCourses: ['TIF26A', 'WWI25A'],
+    });
     mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
 
-    const { getByText, queryByTestId } = await render(<ScheduleStackLayout />);
+    const { getByTestId } = await render(<ScheduleStackLayout />);
+    const inlineGroup = getByTestId('toolbar-menu-inline');
+    const activeItem = within(inlineGroup).getByText('TIF26A');
+    const otherItem = within(inlineGroup).getByText('WWI25A');
 
-    expect(getByText('TIF26A')).toBeTruthy();
-    expect(queryByTestId('toolbar-left')).toBeNull();
+    expect(activeItem.props.accessibilityState).toEqual({ checked: true });
+    expect(otherItem.props.accessibilityState).toEqual({ checked: false });
+
+    await fireEvent.press(activeItem);
+    expect(setSelectedCourse).not.toHaveBeenCalled();
+
+    await fireEvent.press(otherItem);
+    expect(setSelectedCourse).toHaveBeenCalledWith('WWI25A');
+
+    await fireEvent.press(
+      within(getByTestId('toolbar-menu')).getByText('Anderen Kurs auswählen …')
+    );
+    expect(setSelectedCourse).toHaveBeenCalledWith(null);
   });
 
-  it('moves the course switcher into the leading toolbar on iPad', async () => {
-    // iPadOS puts a custom title view in a row below the bar button items,
-    // so the switcher has to share the toolbar row with the block plan icon.
-    const isPad = jest
-      .spyOn(Platform as unknown as { isPad: boolean }, 'isPad', 'get')
-      .mockReturnValue(true);
+  it('keeps the custom headerTitle course switcher on Android', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
     mockUseBlockPlan.mockReturnValue({ data: PLAN_RESULT });
 
     try {
-      const { getByTestId } = await render(<ScheduleStackLayout />);
+      const { getByLabelText, getByText, queryByTestId } = await render(
+        <ScheduleStackLayout />
+      );
+      const courseTitleStyle = StyleSheet.flatten(
+        getByText('TIF26A').props.style
+      );
 
-      expect(
-        within(getByTestId('toolbar-left')).getByText('TIF26A')
-      ).toBeTruthy();
-      expect(
-        within(getByTestId('toolbar-right')).getByLabelText('Blockplan öffnen')
-      ).toBeTruthy();
+      expect(getByLabelText('TIF26A, Kurs wechseln')).toBeTruthy();
+      expect(queryByTestId('toolbar-left')).toBeNull();
+      expect(courseTitleStyle.fontSize).toBe(
+        navBarOptions.headerTitleStyle.fontSize
+      );
+      expect(courseTitleStyle.fontWeight).toBe(
+        navBarOptions.headerTitleStyle.fontWeight
+      );
+      expect(capturedScreenOptions['(sections)'].title).toBe('TIF26A');
+      expect(capturedScreenOptions['(sections)'].headerTitle).toEqual(
+        expect.any(Function)
+      );
     } finally {
-      isPad.mockRestore();
+      platform.restore();
     }
   });
 
@@ -247,10 +305,14 @@ describe('ScheduleStackLayout block plan entry point', () => {
     });
     mockUseBlockPlan.mockReturnValue({ data: undefined });
 
-    const { queryByLabelText } = await render(<ScheduleStackLayout />);
+    const { queryByLabelText, queryByTestId } = await render(
+      <ScheduleStackLayout />
+    );
 
     expect(mockUseBlockPlan).toHaveBeenCalledWith(undefined);
     expect(queryByLabelText('Blockplan öffnen')).toBeNull();
+    expect(queryByTestId('toolbar-left')).toBeNull();
+    expect(capturedScreenOptions['(sections)'].title).toBe('Vorlesungsplan');
   });
 
   it('clears headerStyle on the block-plan screen on iOS when Liquid Glass is available', async () => {
